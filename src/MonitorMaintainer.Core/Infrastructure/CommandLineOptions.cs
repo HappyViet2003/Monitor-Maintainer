@@ -1,0 +1,107 @@
+namespace MonitorMaintainer.Core.Infrastructure;
+
+public enum AppMode
+{
+    Tray,
+    Diagnostics,
+    Export,
+}
+
+/// <summary>Parsed command line of <c>Monitor-Maintainer.exe</c>.</summary>
+public sealed record CommandLineOptions(
+    AppMode Mode,
+    string? OutputFile,
+    bool Simulate,
+    string? SimulationFixture,
+    bool RawExport,
+    IReadOnlyList<string> Errors)
+{
+    public const string Usage = """
+        Monitor-Maintainer.exe [Optionen]
+
+          (ohne Optionen)        startet die App im Infobereich der Taskleiste
+          --diag [--out DATEI]   gibt erkannte Bildschirme und Fähigkeiten aus
+          --export DATEI         speichert die rohen Hardware-Daten als JSON (bereinigt)
+          --raw                  mit --export: ohne Bereinigung von IDs
+          --simulate [NAME]      nutzt simulierte Hardware statt der echten
+        """;
+
+    public bool IsValid => Errors.Count == 0;
+
+    public static CommandLineOptions Parse(IReadOnlyList<string> args)
+    {
+        ArgumentNullException.ThrowIfNull(args);
+
+        var mode = AppMode.Tray;
+        string? output = null;
+        var simulate = false;
+        string? fixture = null;
+        var raw = false;
+        var errors = new List<string>();
+
+        for (var i = 0; i < args.Count; i++)
+        {
+            var arg = args[i];
+            switch (arg.ToUpperInvariant())
+            {
+                case "--DIAG":
+                    mode = SetMode(mode, AppMode.Diagnostics, errors);
+                    break;
+                case "--EXPORT":
+                    mode = SetMode(mode, AppMode.Export, errors);
+                    output = TakeValue(args, ref i, arg, errors) ?? output;
+                    break;
+                case "--OUT":
+                    output = TakeValue(args, ref i, arg, errors) ?? output;
+                    break;
+                case "--RAW":
+                    raw = true;
+                    break;
+                case "--SIMULATE":
+                    simulate = true;
+                    if (i + 1 < args.Count && !args[i + 1].StartsWith("--", StringComparison.Ordinal))
+                    {
+                        fixture = args[++i];
+                    }
+
+                    break;
+                default:
+                    errors.Add($"Unbekannte Option: {arg}");
+                    break;
+            }
+        }
+
+        if (raw && mode != AppMode.Export)
+        {
+            errors.Add("--raw ist nur zusammen mit --export erlaubt.");
+        }
+
+        if (mode == AppMode.Tray && output is not null)
+        {
+            errors.Add("--out ist nur zusammen mit --diag erlaubt.");
+        }
+
+        return new CommandLineOptions(mode, output, simulate, fixture, raw, errors);
+    }
+
+    private static AppMode SetMode(AppMode current, AppMode requested, List<string> errors)
+    {
+        if (current != AppMode.Tray && current != requested)
+        {
+            errors.Add("--diag und --export können nicht kombiniert werden.");
+        }
+
+        return requested;
+    }
+
+    private static string? TakeValue(IReadOnlyList<string> args, ref int index, string option, List<string> errors)
+    {
+        if (index + 1 >= args.Count || args[index + 1].StartsWith("--", StringComparison.Ordinal))
+        {
+            errors.Add($"{option} erwartet einen Dateinamen.");
+            return null;
+        }
+
+        return args[++index];
+    }
+}

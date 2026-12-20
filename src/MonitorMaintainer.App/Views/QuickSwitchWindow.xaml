@@ -1,0 +1,43 @@
+<Window x:Class="MonitorMaintainer.App.Views.QuickSwitchWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+        Title="Monitor Maintainer"
+        AutomationProperties.AutomationId="QuickSwitchWindow"
+        Width="360" SizeToContent="Height"
+        WindowStyle="None" ResizeMode="NoResize" ShowInTaskbar="False" Topmost="True"
+        AllowsTransparency="True" Background="Transparent"
+        Deactivated="OnDeactivated" PreviewKeyDown="OnKey">
+    <Border Margin="8" Padding="12" CornerRadius="8" BorderThickness="1"
+            Background="{DynamicResource ApplicationBackgroundBrush}"
+            BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}">
+        <Border.Effect>
+            <DropShadowEffect BlurRadius="16" ShadowDepth="2" Opacity="0.35" />
+        </Border.Effect>
+        <StackPanel>
+            <ui:TextBlock FontTypography="BodyStrong" Text="Profil wechseln" />
+            <ItemsControl x:Name="Tiles" Margin="0,10,0,0">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <ui:CardAction Margin="0,0,0,6" Padding="12,10" IsChevronVisible="False" Click="OnTileClick" Tag="{Binding}"
+                                       AutomationProperties.Name="{Binding Name}">
+                            <ui:CardAction.Icon>
+                                <ui:SymbolIcon Symbol="{Binding Symbol}" Filled="{Binding IsActive}" />
+                            </ui:CardAction.Icon>
+                            <StackPanel>
+                                <TextBlock FontWeight="SemiBold" Text="{Binding Name}" />
+                                <TextBlock FontSize="12" Opacity="0.7" TextTrimming="CharacterEllipsis" Text="{Binding Summary}" />
+                            </StackPanel>
+                        </ui:CardAction>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <ui:TextBlock x:Name="Empty" TextWrapping="Wrap" Opacity="0.8" Visibility="Collapsed"
+                          Text="Noch keine Profile. Richte die Bildschirme in Windows ein und speichere den Zustand als Profil." />
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
+                <ui:Button Content="Aktuellen Zustand speichern…" Icon="{ui:SymbolIcon Save24}" Click="OnSave" />
+                <ui:Button Content="Verwalten…" Icon="{ui:SymbolIcon Settings24}" Margin="6,0,0,0" Click="OnManage" />
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</Window>

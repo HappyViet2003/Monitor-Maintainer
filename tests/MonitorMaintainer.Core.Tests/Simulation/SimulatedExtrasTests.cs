@@ -149,6 +149,18 @@ public class SimulatedExtrasTests
     }
 
     [Fact]
+    public void Hdr_support_can_be_set_per_monitor()
+    {
+        _sim.Hardware.SetHdrSupport("LG TV SSCR2", supported: true);
+        _sim.Hardware.SetHdrSupport("LG ULTRAGEAR", supported: false);
+
+        _sim.Monitor("LG TV SSCR2").Hdr.Supported.ShouldBeTrue();
+        _sim.Monitor("LG TV SSCR2").Hdr.Enabled.ShouldBeFalse();
+        _sim.Monitor("LG ULTRAGEAR").Hdr.Supported.ShouldBeFalse();
+        Should.Throw<ArgumentException>(() => _sim.Hardware.SetHdrSupport("Fremd", true));
+    }
+
+    [Fact]
     public void Display_extras_use_windows_like_scaling_ranges()
     {
         _sim.SwitchToTv();

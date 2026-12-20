@@ -95,6 +95,17 @@ public sealed class SimulatedDisplayHardware : IDisplayConfigApi, IDisplayModeAp
 
     /// <summary>Connects a second monitor of the same model (same EDID id) next to an existing one.</summary>
     /// <returns>The device path of the new monitor.</returns>
+    /// <summary>Sets whether a monitor supports HDR (HDR starts switched off), e.g. to model the TV whose recording has no HDR data.</summary>
+    public void SetHdrSupport(string friendlyName, bool supported)
+    {
+        lock (_gate)
+        {
+            var original = _targets.Values.FirstOrDefault(t => string.Equals(t.Name?.FriendlyName, friendlyName, StringComparison.OrdinalIgnoreCase))
+                ?? throw new ArgumentException($"Kein Bildschirm \"{friendlyName}\" in der Aufnahme.", nameof(friendlyName));
+            _targets[(original.Adapter, original.TargetId)] = original with { AdvancedColor = new RawAdvancedColor(supported, false, supported ? 10 : 8) };
+        }
+    }
+
     public string AddIdenticalMonitor(string friendlyName)
     {
         lock (_gate)

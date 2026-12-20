@@ -8,4 +8,7 @@
     <ProjectReference Include="..\..\src\MonitorMaintainer.Core\MonitorMaintainer.Core.csproj" />
     <ProjectReference Include="..\..\src\MonitorMaintainer.Simulation\MonitorMaintainer.Simulation.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\Contracts\*.cs" Link="Contracts\%(Filename)%(Extension)" />
+  </ItemGroup>
 </Project>

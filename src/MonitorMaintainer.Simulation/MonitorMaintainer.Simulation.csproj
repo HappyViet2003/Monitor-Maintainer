@@ -5,4 +5,7 @@
   <ItemGroup>
     <ProjectReference Include="..\MonitorMaintainer.Core\MonitorMaintainer.Core.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Fixtures\*.json" />
+  </ItemGroup>
 </Project>

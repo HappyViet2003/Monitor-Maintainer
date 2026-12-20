@@ -29,7 +29,7 @@ public partial class App : Application
     {
         base.OnStartup(e);
         var options = CommandLineOptions.Parse(e.Args);
-        var (config, modes, audio) = CreateApis(options);
+        var (config, modes, extras, audio) = CreateApis(options);
 
         if (options.Mode != AppMode.Tray || !options.IsValid)
         {
@@ -51,7 +51,7 @@ public partial class App : Application
         AppLog.Info($"Start {typeof(App).Assembly.GetName().Version} {(options.Simulate ? "(Simulation)" : string.Empty)}");
         RegisterCrashHandlers();
 
-        _services = new AppServices(paths, config, modes, audio, options.Simulate);
+        _services = new AppServices(paths, config, modes, extras, audio, options.Simulate);
         _services.Library.Load();
         _tray = new TrayController();
         _hotkey = new HotkeyHost();
@@ -80,15 +80,16 @@ public partial class App : Application
         base.OnExit(e);
     }
 
-    private static (IDisplayConfigApi Config, IDisplayModeApi Modes, IAudioEndpointApi Audio) CreateApis(CommandLineOptions options)
+    private static (IDisplayConfigApi Config, IDisplayModeApi Modes, IDisplayExtrasApi Extras, IAudioEndpointApi Audio) CreateApis(CommandLineOptions options)
     {
         if (options.Simulate)
         {
             var hardware = HardwareFixtures.CreateHardware(options.SimulationFixture ?? HardwareFixtures.Rtx2080AocLgTv);
-            return (hardware, hardware, SimulatedAudio.ForFixture(hardware));
+            return (hardware, hardware, hardware, SimulatedAudio.ForFixture(hardware));
         }
 
-        return (new CcdDisplayConfigApi(), new GdiDisplayModeApi(), new CoreAudioEndpointApi());
+        var ccd = new CcdDisplayConfigApi();
+        return (ccd, new GdiDisplayModeApi(), ccd, new CoreAudioEndpointApi());
     }
 
     private async Task StartAsync(bool hidden)

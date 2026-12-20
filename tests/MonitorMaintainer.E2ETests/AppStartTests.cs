@@ -13,6 +13,6 @@ public class AppStartTests
         window.Title.ShouldBe("Monitor Maintainer");
         var status = window.FindFirstDescendant(cf => cf.ByAutomationId("StatusText"));
         status.ShouldNotBeNull();
-        status.Name.ShouldBe("In Entwicklung");
+        status.Name.ShouldBe("Noch keine Profile.");
     }
 }

@@ -1,10 +1,14 @@
 using System.IO.Abstractions;
+using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Threading;
+using MonitorMaintainer.App.Services;
 using MonitorMaintainer.App.ViewModels;
 using MonitorMaintainer.App.Views;
 using MonitorMaintainer.Core.Abstractions;
 using MonitorMaintainer.Core.Diagnostics;
 using MonitorMaintainer.Core.Infrastructure;
+using MonitorMaintainer.Core.Profiles;
 using MonitorMaintainer.Native.Displays;
 using MonitorMaintainer.Native.Infrastructure;
 using MonitorMaintainer.Simulation;
@@ -13,6 +17,13 @@ namespace MonitorMaintainer.App;
 
 public partial class App : Application
 {
+    private SingleInstance? _instance;
+    private TrayController? _tray;
+    private HotkeyHost? _hotkey;
+    private AppServices? _services;
+    private AppController? _controller;
+    private MainWindow? _mainWindow;
+
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
@@ -27,8 +38,45 @@ public partial class App : Application
             return;
         }
 
-        var window = new MainWindow { DataContext = new MainWindowViewModel(AppPaths.ForCurrentUser()) };
-        window.Show();
+        var paths = AppPaths.ForCurrentUser();
+        _instance = SingleInstance.TryStart(paths, () => Dispatcher.BeginInvoke(ShowMainWindow));
+        if (_instance is null)
+        {
+            Shutdown(0); // The running app opens its window instead.
+            return;
+        }
+
+        AppLog.Initialize(paths.LogsDirectory);
+        AppLog.Info($"Start {typeof(App).Assembly.GetName().Version} {(options.Simulate ? "(Simulation)" : string.Empty)}");
+        RegisterCrashHandlers();
+
+        _services = new AppServices(paths, config, modes, options.Simulate);
+        _services.Library.Load();
+        _tray = new TrayController();
+        _hotkey = new HotkeyHost();
+        _controller = new AppController(_services, _tray, _hotkey.Register);
+        _hotkey.Pressed += (_, _) => _ = _controller.EmergencyAsync();
+        _tray.Attach(_services, _controller, ShowMainWindow, SaveCurrent, ExitApp);
+
+        if (_hotkey.Register(_controller.Settings.EmergencyHotkey) is { } hotkeyError)
+        {
+            _tray.Error("Notfall-Hotkey nicht verfügbar", hotkeyError);
+        }
+
+        if (_services.Library.LoadWarning is { } warning)
+        {
+            _tray.Error("Profile", warning);
+        }
+
+        _ = StartAsync(options.StartHidden);
+    }
+
+    protected override void OnExit(ExitEventArgs e)
+    {
+        _hotkey?.Dispose();
+        _tray?.Dispose();
+        _instance?.Dispose();
+        base.OnExit(e);
     }
 
     private static (IDisplayConfigApi Config, IDisplayModeApi Modes) CreateDisplayApis(CommandLineOptions options)
@@ -40,5 +88,76 @@ public partial class App : Application
         }
 
         return (new CcdDisplayConfigApi(), new GdiDisplayModeApi());
+    }
+
+    private async Task StartAsync(bool hidden)
+    {
+        await _controller!.RecoverAsync();
+        if (!hidden)
+        {
+            ShowMainWindow();
+        }
+    }
+
+    private void ShowMainWindow()
+    {
+        if (_services is null || _controller is null)
+        {
+            return;
+        }
+
+        _mainWindow ??= new MainWindow
+        {
+            DataContext = new MainWindowViewModel(_services.Paths, _services.Library, _controller, new AppDialogs()),
+        };
+        MainWindow = _mainWindow;
+        _mainWindow.Show();
+        if (_mainWindow.WindowState == WindowState.Minimized)
+        {
+            _mainWindow.WindowState = WindowState.Normal;
+        }
+
+        _mainWindow.Activate();
+    }
+
+    private void SaveCurrent()
+    {
+        ShowMainWindow();
+        ((MainWindowViewModel)_mainWindow!.DataContext).SaveCurrentCommand.Execute(null);
+    }
+
+    private void ExitApp()
+    {
+        AppLog.Info("Beenden");
+        if (_mainWindow is not null)
+        {
+            _mainWindow.AllowClose = true;
+            _mainWindow.Close();
+        }
+
+        Shutdown(0);
+    }
+
+    private void RegisterCrashHandlers()
+    {
+        DispatcherUnhandledException += OnDispatcherException;
+        AppDomain.CurrentDomain.UnhandledException += (_, args) =>
+        {
+            AppLog.Error("Unbehandelter Fehler", args.ExceptionObject as Exception);
+            _controller?.RevertAfterCrash();
+        };
+        TaskScheduler.UnobservedTaskException += (_, args) =>
+        {
+            AppLog.Error("Unbeobachteter Fehler", args.Exception);
+            args.SetObserved();
+        };
+    }
+
+    private void OnDispatcherException(object sender, DispatcherUnhandledExceptionEventArgs e)
+    {
+        AppLog.Error("Unerwarteter Fehler", e.Exception);
+        _controller?.RevertAfterCrash();
+        e.Handled = true;
+        _tray?.Error("Unerwarteter Fehler", $"{e.Exception.Message}\nEin unbestätigter Wechsel wurde zurückgesetzt. Details im Log.");
     }
 }

@@ -4,7 +4,7 @@
 
 Eine Windows-Tray-App, mit der du **Bildschirm- und Sound-Profile** anlegst und per **einem Klick** zwischen ihnen wechselst, z. B. von „zwei Monitore" zu „nur Fernseher".
 
-> Status: in Entwicklung. Der Fortschritt ist an den Checkpoint-Tags `cp-01` … `cp-09` ablesbar.
+> Status: Alle Funktionen sind eingebaut (Tray, Editor, Countdown, Notfall-Hotkey, Autostart, HDR, Skalierung, NVIDIA-Farbe, Sound). Als Nächstes kommen Tests und Coverage für die neuen Teile. Der Fortschritt ist an den Checkpoint-Tags `cp-01` … `cp-09` ablesbar.
 
 ## Was ein Profil festlegt
 
@@ -36,6 +36,19 @@ Im Projektordner per Doppelklick:
 | `Uninstall.cmd` | entfernt EXE, Startmenü-Eintrag und Autostart; Profile bleiben erhalten |
 
 Dahinter stehen `build/publish.ps1` und `build/install.ps1`. Aus der Konsole z. B. `./build/publish.ps1 -Test` (erst alle Tests, dann bauen) oder `-FrameworkDependent` (kleine EXE, braucht die .NET 10 Desktop Runtime). Jeder CI-Lauf stellt die EXE zusätzlich als Artefakt `Monitor-Maintainer-exe` bereit.
+
+## Bedienung
+
+1. **App starten.** Es öffnet sich das Fenster „Monitor Maintainer“, und im Infobereich der Taskleiste erscheint das Symbol. Schließen versteckt das Fenster nur, die App läuft im Infobereich weiter. „Beenden“ im Rechtsklick-Menü beendet sie.
+2. **Profil anlegen.** Zwei Wege:
+   - *Aktuellen Zustand als Profil speichern…*: Bildschirme, Hz, Sound usw. erst in Windows einstellen und dann speichern.
+   - *Neues Profil zusammenstellen…*: der Editor. Hier schaltest du Bildschirme an oder aus, wählst Auflösung, Hz, Skalierung, HDR und NVIDIA-Farbe, verschiebst die Bildschirme in der Anordnung und wählst den Sound-Ausgang. Ein ausgeschalteter TV und sein Sound-Gerät lassen sich auch wählen, ohne vorher umzuschalten. „Testen“ wendet das Profil probeweise an.
+3. **Umschalten.** Linksklick auf das Tray-Symbol zeigt die Profile als Kacheln, ein Klick wechselt. Alternativ über den Rechtsklick oder „Anwenden“ im Fenster.
+4. **Bestätigen.** Der Countdown fragt „behalten?“. Ohne Klick auf *Behalten* (oder mit `Esc`) stellt die App nach 15 Sekunden alles wieder her.
+
+**Notfall:** `Strg+Alt+Umschalt+R` stellt jederzeit die zuletzt bestätigte Konfiguration wieder her (der Hotkey ist in den Einstellungen änderbar). Letzter Ausweg ist `Win+P`.
+
+„Unverändert“ im Editor bedeutet, dass das Profil diesen Wert nicht anfasst. Einstellungen, Profile und das Log liegen in `%APPDATA%\Monitor-Maintainer`.
 
 ## Diagnose und Hardware-Aufnahmen
 

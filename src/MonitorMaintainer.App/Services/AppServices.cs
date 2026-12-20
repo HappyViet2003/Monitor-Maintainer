@@ -1,3 +1,4 @@
+using System.IO;
 using System.IO.Abstractions;
 using MonitorMaintainer.Core.Abstractions;
 using MonitorMaintainer.Core.Audio;
@@ -30,6 +31,8 @@ internal sealed class AppServices
         ];
         Safety = new SafetyStore(paths, fileSystem);
         Library = new ProfileLibrary(new ProfileStore(paths, fileSystem));
+        ModeCache = new ModeCache(paths, fileSystem);
+        ModeCache.Load();
         Applier = new ProfileApplier(config, modes, Steps, Safety);
         Autostart = simulated || Environment.ProcessPath is null ? null : new RegistryAutostart(Environment.ProcessPath);
     }
@@ -59,7 +62,26 @@ internal sealed class AppServices
 
     public RegistryAutostart? Autostart { get; }
 
-    public DisplayInventory ReadInventory() => new DisplayEnumerator(Config, Modes).Enumerate();
+    public ModeCache ModeCache { get; }
+
+    /// <summary>Reads all monitors and remembers the modes of the active ones.</summary>
+    public DisplayInventory ReadInventory()
+    {
+        var inventory = new DisplayEnumerator(Config, Modes).Enumerate();
+        try
+        {
+            if (ModeCache.Update(inventory))
+            {
+                ModeCache.Save();
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            AppLog.Error("Modus-Cache nicht gespeichert", ex);
+        }
+
+        return inventory;
+    }
 
     public Profile? FindActiveProfile()
     {

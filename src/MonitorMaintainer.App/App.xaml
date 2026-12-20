@@ -12,6 +12,7 @@
             </ResourceDictionary.MergedDictionaries>
             <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
             <services:InverseBooleanConverter x:Key="InverseBool" />
+            <services:NotNullConverter x:Key="NotNull" />
         </ResourceDictionary>
     </Application.Resources>
 </Application>

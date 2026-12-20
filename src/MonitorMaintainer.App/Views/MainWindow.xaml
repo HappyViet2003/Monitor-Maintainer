@@ -26,11 +26,18 @@
 
             <DockPanel Grid.Column="0">
                 <ui:TextBlock DockPanel.Dock="Top" FontTypography="Subtitle" Text="Profile" />
-                <ui:Button DockPanel.Dock="Bottom" Margin="0,12,0,0" HorizontalAlignment="Stretch"
-                           AutomationProperties.AutomationId="SaveCurrentButton"
-                           Appearance="Primary" Icon="{ui:SymbolIcon Add24}"
-                           Content="Aktuellen Zustand als Profil speichern…"
-                           Command="{Binding SaveCurrentCommand}" />
+                <StackPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+                    <ui:Button HorizontalAlignment="Stretch"
+                               AutomationProperties.AutomationId="SaveCurrentButton"
+                               Appearance="Primary" Icon="{ui:SymbolIcon Save24}"
+                               Content="Aktuellen Zustand als Profil speichern…"
+                               Command="{Binding SaveCurrentCommand}" />
+                    <ui:Button Margin="0,6,0,0" HorizontalAlignment="Stretch"
+                               AutomationProperties.AutomationId="NewProfileButton"
+                               Icon="{ui:SymbolIcon Add24}"
+                               Content="Neues Profil zusammenstellen…"
+                               Command="{Binding NewProfileCommand}" />
+                </StackPanel>
                 <ListBox Margin="0,8,0,0" AutomationProperties.AutomationId="ProfileList"
                          ItemsSource="{Binding Profiles}" SelectedItem="{Binding SelectedProfile}">
                     <ListBox.ItemTemplate>
@@ -67,6 +74,7 @@
                             <ui:Button Margin="0,0,8,8" Appearance="Primary" Icon="{ui:SymbolIcon Play24}" Content="Anwenden"
                                        AutomationProperties.AutomationId="ApplyButton"
                                        Command="{Binding ApplyCommand}" IsEnabled="{Binding IsBusy, Converter={StaticResource InverseBool}}" />
+                            <ui:Button Margin="0,0,8,8" Icon="{ui:SymbolIcon Edit24}" Content="Bearbeiten…" AutomationProperties.AutomationId="EditButton" Command="{Binding EditCommand}" />
                             <ui:Button Margin="0,0,8,8" Icon="{ui:SymbolIcon ArrowSync24}" Content="Mit aktuellem Zustand überschreiben" Command="{Binding UpdateFromCurrentCommand}" />
                             <ui:Button Margin="0,0,8,8" Icon="{ui:SymbolIcon Rename24}" Content="Umbenennen" Command="{Binding RenameCommand}" />
                             <ui:Button Margin="0,0,8,8" Icon="{ui:SymbolIcon ArrowUp24}" ToolTip="Nach oben" Command="{Binding MoveUpCommand}" />

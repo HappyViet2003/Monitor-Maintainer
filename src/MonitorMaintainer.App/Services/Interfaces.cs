@@ -35,6 +35,9 @@ public interface IAppDialogs
     bool Confirm(string title, string message);
 
     void ShowError(string title, string message);
+
+    /// <summary>Opens the profile editor; returns the saved profile or <c>null</c> when cancelled.</summary>
+    Profile? EditProfile(Profile start, bool isNew, IReadOnlyCollection<string> otherProfileNames);
 }
 
 /// <summary>Tray notifications.</summary>

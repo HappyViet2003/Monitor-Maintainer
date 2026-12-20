@@ -139,6 +139,50 @@ public sealed partial class MainWindowViewModel : ObservableObject
     }
 
     [RelayCommand]
+    private void NewProfile()
+    {
+        Profile start;
+        try
+        {
+            start = _actions.CaptureCurrent(_library.UniqueName("Neues Profil"));
+        }
+        catch (DisplayApiException ex)
+        {
+            _dialogs.ShowError("Zustand nicht lesbar", ex.Message);
+            return;
+        }
+
+        if (_dialogs.EditProfile(start, isNew: true, [.. _library.Profiles.Select(p => p.Name)]) is { } created)
+        {
+            _library.Save(created);
+            SelectedProfile = Profiles.FirstOrDefault(p => p.Name == created.Name);
+        }
+    }
+
+    [RelayCommand]
+    private void Edit()
+    {
+        if (SelectedProfile is not { } item)
+        {
+            return;
+        }
+
+        var others = _library.Profiles.Select(p => p.Name).Where(n => !string.Equals(n, item.Name, StringComparison.OrdinalIgnoreCase)).ToList();
+        if (_dialogs.EditProfile(item.Profile, isNew: false, others) is not { } edited)
+        {
+            return;
+        }
+
+        if (!string.Equals(edited.Name, item.Name, StringComparison.Ordinal))
+        {
+            _library.Rename(item.Name, edited.Name);
+        }
+
+        _library.Save(edited);
+        SelectedProfile = Profiles.FirstOrDefault(p => p.Name == edited.Name);
+    }
+
+    [RelayCommand]
     private void UpdateFromCurrent()
     {
         if (SelectedProfile is { } item

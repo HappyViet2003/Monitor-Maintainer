@@ -111,7 +111,7 @@ public partial class App : Application
 
         _mainWindow ??= new MainWindow
         {
-            DataContext = new MainWindowViewModel(_services.Paths, _services.Library, _controller, new AppDialogs()),
+            DataContext = new MainWindowViewModel(_services.Paths, _services.Library, _controller, new AppDialogs(_services, _controller)),
         };
         MainWindow = _mainWindow;
         _mainWindow.Show();

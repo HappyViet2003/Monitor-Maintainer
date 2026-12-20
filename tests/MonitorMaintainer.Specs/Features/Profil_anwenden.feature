@@ -1,5 +1,4 @@
 # language: de
-@ignore
 Funktionalität: Profil anwenden (Bildschirme)
   Damit ich mit einem Klick zwischen meinen Setups wechseln kann,
   möchte ich, dass ein Bildschirm-Setup genau die gewünschten Bildschirme

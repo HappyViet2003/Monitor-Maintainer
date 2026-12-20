@@ -13,7 +13,8 @@ public sealed class BildschirmeErkennenSteps(HardwareContext context)
     private CapabilityReport? _capabilities;
     private CapabilityStatus? _lastCapability;
 
-    private DisplayInventory Inventory => _inventory ?? throw new InvalidOperationException("Bildschirme wurden nicht eingelesen.");
+    /// <summary>The inventory read in a When step, otherwise the current state (e.g. after applying a setup).</summary>
+    private DisplayInventory Inventory => _inventory ?? Enumerate();
 
     private CapabilityReport Capabilities => _capabilities ?? throw new InvalidOperationException("Fähigkeiten wurden nicht geprüft.");
 

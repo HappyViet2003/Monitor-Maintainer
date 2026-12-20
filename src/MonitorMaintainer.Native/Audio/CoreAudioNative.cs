@@ -7,6 +7,9 @@ namespace MonitorMaintainer.Native.Audio;
 internal static class CoreAudioNative
 {
     public const int DeviceStateActive = 1;
+
+    /// <summary>Active, not present and unplugged (disabled devices are left out).</summary>
+    public const int DeviceStateKnown = 1 | 4 | 8;
     public const int StgmRead = 0;
     public const ushort VtLpwstr = 31;
 

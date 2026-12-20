@@ -1,13 +1,13 @@
 namespace MonitorMaintainer.Core.Abstractions;
 
 /// <summary>An active sound output device.</summary>
-public sealed record AudioEndpoint(string Id, string Name);
+public sealed record AudioEndpoint(string Id, string Name, bool IsActive = true);
 
 /// <summary>Sound outputs (Core Audio on Windows).</summary>
 public interface IAudioEndpointApi
 {
-    /// <summary>Active output devices.</summary>
-    IReadOnlyList<AudioEndpoint> ListOutputs();
+    /// <summary>Output devices; with <paramref name="includeInactive"/> also unplugged ones Windows still knows (e.g. TV audio while the TV is off).</summary>
+    IReadOnlyList<AudioEndpoint> ListOutputs(bool includeInactive = false);
 
     /// <summary>The current default output, or <c>null</c> when there is none.</summary>
     AudioEndpoint? GetDefaultOutput();

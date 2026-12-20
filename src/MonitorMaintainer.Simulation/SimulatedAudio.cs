@@ -51,11 +51,13 @@ public sealed class SimulatedAudio : IAudioEndpointApi
 
     public void Add(SimulatedAudioDevice device) => _devices.Add(device);
 
-    public IReadOnlyList<AudioEndpoint> ListOutputs()
+    public IReadOnlyList<AudioEndpoint> ListOutputs(bool includeInactive = false)
     {
         ListCalls++;
-        var visibleTied = ListCalls > AppearAfterQueries;
-        return [.. Present(visibleTied).Select(d => new AudioEndpoint(d.Id, d.Name))];
+        var present = Present(ListCalls > AppearAfterQueries).ToHashSet();
+        return includeInactive
+            ? [.. _devices.Select(d => new AudioEndpoint(d.Id, d.Name, present.Contains(d)))]
+            : [.. present.Select(d => new AudioEndpoint(d.Id, d.Name))];
     }
 
     public AudioEndpoint? GetDefaultOutput()

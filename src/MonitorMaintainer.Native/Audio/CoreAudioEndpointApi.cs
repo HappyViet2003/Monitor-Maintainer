@@ -8,12 +8,12 @@ public sealed class CoreAudioEndpointApi : IAudioEndpointApi
 {
     private const int ElementNotFound = unchecked((int)0x80070490);
 
-    public IReadOnlyList<AudioEndpoint> ListOutputs()
+    public IReadOnlyList<AudioEndpoint> ListOutputs(bool includeInactive = false)
     {
         var enumerator = CreateEnumerator();
         try
         {
-            Check(enumerator.EnumAudioEndpoints(DataFlow.Render, CoreAudioNative.DeviceStateActive, out var collection), "EnumAudioEndpoints");
+            Check(enumerator.EnumAudioEndpoints(DataFlow.Render, includeInactive ? CoreAudioNative.DeviceStateKnown : CoreAudioNative.DeviceStateActive, out var collection), "EnumAudioEndpoints");
             try
             {
                 Check(collection.GetCount(out var count), "GetCount");
@@ -111,7 +111,8 @@ public sealed class CoreAudioEndpointApi : IAudioEndpointApi
                 }
             }
 
-            return new AudioEndpoint(id, name);
+            var active = device.GetState(out var state) != 0 || state == CoreAudioNative.DeviceStateActive;
+            return new AudioEndpoint(id, name, active);
         }
         finally
         {

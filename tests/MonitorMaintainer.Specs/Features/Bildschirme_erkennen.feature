@@ -1,5 +1,4 @@
 # language: de
-@ignore
 Funktionalität: Bildschirme erkennen
   Damit ich Profile für mein Setup anlegen kann,
   möchte ich, dass die App alle angeschlossenen Bildschirme mit ihren Fähigkeiten erkennt,

@@ -5,6 +5,7 @@
     <RootNamespace>MonitorMaintainer.App</RootNamespace>
     <AssemblyName>Monitor-Maintainer</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="CommunityToolkit.Mvvm" />
@@ -16,6 +17,9 @@
     <ProjectReference Include="..\MonitorMaintainer.Core\MonitorMaintainer.Core.csproj" />
     <ProjectReference Include="..\MonitorMaintainer.Native\MonitorMaintainer.Native.csproj" />
     <ProjectReference Include="..\MonitorMaintainer.Simulation\MonitorMaintainer.Simulation.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Resource Include="Assets\app.ico" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="MonitorMaintainer.App.Tests" />

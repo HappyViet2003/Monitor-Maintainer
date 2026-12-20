@@ -40,7 +40,22 @@ public sealed record AudioTarget(string EndpointId, string Name)
 /// <summary>NVIDIA output color settings (as in the NVIDIA Control Panel).</summary>
 public sealed record NvidiaColorSettings(int BitsPerColor, NvidiaDynamicRange Range, NvidiaColorFormat Format)
 {
-    public override string ToString() => $"{Format.ToDisplayName()}, {BitsPerColor} bit, {Range.ToDisplayName()}";
+    /// <summary>
+    /// "Standard-Farbeinstellungen verwenden" in the NVIDIA Control Panel: the driver picks the values.
+    /// The other values then only describe what the driver chose.
+    /// </summary>
+    public bool DriverDefault { get; init; }
+
+    /// <summary>True when applying <paramref name="wanted"/> would not change anything.</summary>
+    public bool Satisfies(NvidiaColorSettings wanted)
+    {
+        ArgumentNullException.ThrowIfNull(wanted);
+        return wanted.DriverDefault ? DriverDefault : !DriverDefault && BitsPerColor == wanted.BitsPerColor && Range == wanted.Range && Format == wanted.Format;
+    }
+
+    public override string ToString() => DriverDefault
+        ? $"NVIDIA-Standard ({Format.ToDisplayName()}, {BitsPerColor} bit, {Range.ToDisplayName()})"
+        : $"{Format.ToDisplayName()}, {BitsPerColor} bit, {Range.ToDisplayName()}";
 }
 
 public enum NvidiaDynamicRange

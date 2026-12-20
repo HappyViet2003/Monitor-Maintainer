@@ -46,7 +46,7 @@ Dahinter stehen `build/publish.ps1` und `build/install.ps1`. Aus der Konsole z. 
 3. **Umschalten.** Linksklick auf das Tray-Symbol zeigt die Profile als Kacheln, ein Klick wechselt. Alternativ über den Rechtsklick oder „Anwenden“ im Fenster.
 4. **Bestätigen.** Der Countdown fragt „behalten?“. Ohne Klick auf *Behalten* (oder mit `Esc`) stellt die App nach 15 Sekunden alles wieder her.
 
-**Notfall:** `Strg+Alt+Umschalt+R` stellt jederzeit die zuletzt bestätigte Konfiguration wieder her (der Hotkey ist in den Einstellungen änderbar). Letzter Ausweg ist `Win+P`.
+**Notfall:** `Strg+Alt+Umschalt+R` stellt jederzeit die zuletzt bestätigte Konfiguration wieder her (der Hotkey ist in den Einstellungen änderbar). Bleibt der Bildschirm trotzdem schwarz, ist `Win+P` der letzte Ausweg: Windows öffnet dann sein eigenes Projektionsmenü. Mit erneutem `Win+P` wechselst du blind die Einträge („Nur PC-Bildschirm“, „Duplizieren“, „Erweitern“, „Nur zweiter Bildschirm“), `Enter` bestätigt. Das funktioniert auch, wenn die App gar nicht läuft.
 
 „Unverändert“ im Editor bedeutet, dass das Profil diesen Wert nicht anfasst. Einstellungen, Profile und das Log liegen in `%APPDATA%\Monitor-Maintainer`.
 
@@ -56,7 +56,18 @@ Dahinter stehen `build/publish.ps1` und `build/install.ps1`. Aus der Konsole z. 
 Monitor-Maintainer.exe --diag                 # erkannte Bildschirme, Modi, HDR und Funktionen
 Monitor-Maintainer.exe --diag --out diag.txt  # dasselbe in eine Datei
 Monitor-Maintainer.exe --export hw.json       # bereinigte Aufnahme der rohen Hardware-Daten
+Monitor-Maintainer.exe --selftest             # prüft Skalierung, HDR, NVIDIA-Farbe und Sound am echten PC
 Monitor-Maintainer.exe --simulate             # App mit simulierter Hardware starten
+```
+
+### Selbsttest nach Windows- oder Treiber-Updates
+
+Skalierung und der Sound-Wechsel nutzen inoffizielle Windows-Schnittstellen, die NVIDIA-Farbe hängt am Treiber. `--selftest` schaltet jede dieser Funktionen einmal über denselben Weg wie die App um, liest das Ergebnis zurück und stellt sofort alles wieder her. Bildschirme können dabei kurz flackern. Was gerade nicht geht (z. B. HDR, solange der TV aus ist), wird als `[--]` übersprungen, echte Fehler erscheinen als `[FEHLER]`. Der Exitcode ist 0, wenn nichts fehlgeschlagen ist. Vorher sichert der Test den Zustand wie vor jedem Profilwechsel: Stürzt er mittendrin ab, setzt die App beim nächsten Start alles zurück.
+
+```text
+  [OK]     Skalierung: „Q27G2SG4“ 125 % → 150 % → 125 %
+  [--]     HDR: kein eingeschalteter Bildschirm mit HDR
+  [OK]     NVIDIA-Farbe: „Q27G2SG4“ NVIDIA-Standard (RGB, 8 bit, Voll) → RGB, 8 bit, Begrenzt → NVIDIA-Standard (RGB, 8 bit, Voll)
 ```
 
 Aufnahmen (`--export`) sind bereinigt: Adapter-IDs werden neu nummeriert und PnP-Instanz-IDs aus den Gerätepfaden entfernt. Die Simulation spielt eine solche Aufnahme ab (`src/MonitorMaintainer.Simulation/Fixtures`). Dieselben Contract-Tests laufen gegen Simulation und echte Hardware.
@@ -77,6 +88,15 @@ dotnet build Monitor-Maintainer.slnx
 | `-E2E` | zusätzlich die FlaUI-Oberflächentests gegen die echte App |
 | `-NoCoverage` | Tests ohne Instrumentierung und ohne Gate |
 | `MM_TV=1` (Umgebungsvariable) | aktiviert die Tests mit dem Fernseher (nur mit Person am PC) |
+
+### Neue Version veröffentlichen
+
+```powershell
+git tag v0.2.0
+git push origin v0.2.0
+```
+
+Der Workflow `.github/workflows/release.yml` läuft nur für solche Tags. Er führt alle Tests mit Coverage-Gate, den E2E-Test und den Selbsttest im Simulationsmodus aus. Danach baut er die EXE mit der Version aus dem Tag und legt ein GitHub-Release mit `Monitor-Maintainer.exe` und der SHA256-Prüfsumme an. Lokal setzt `./build/publish.ps1 -Version 0.2.0` dieselbe Versionsnummer.
 
 ### Hinweis zu Smart App Control
 

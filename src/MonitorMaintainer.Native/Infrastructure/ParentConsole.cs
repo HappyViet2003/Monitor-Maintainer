@@ -6,9 +6,11 @@ namespace MonitorMaintainer.Native.Infrastructure;
 public static class ParentConsole
 {
     /// <summary>Attaches to the parent console; returns false when started without one (e.g. Explorer).</summary>
-    public static bool TryAttach()
+    public static bool TryAttach() => TryAttach(() => KernelNative.AttachConsole(KernelNative.AttachParentProcess));
+
+    internal static bool TryAttach(Func<bool> attach)
     {
-        var attached = KernelNative.AttachConsole(KernelNative.AttachParentProcess);
+        var attached = attach();
         if (attached)
         {
             // Re-open the standard streams so Console.Out writes to the attached console.

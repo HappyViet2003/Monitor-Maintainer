@@ -3,22 +3,35 @@ using MonitorMaintainer.Native.Infrastructure;
 namespace MonitorMaintainer.IntegrationTests.Infrastructure;
 
 [Trait(TestCategories.Name, TestCategories.ReadOnly)]
-public class ParentConsoleTests
+public sealed class ParentConsoleTests : IDisposable
 {
+    private readonly TextWriter _originalOut = Console.Out;
+    private readonly TextWriter _originalErr = Console.Error;
+
     [Fact]
-    public void Attaching_without_parent_console_returns_false_or_redirects_streams()
+    public void Real_attach_fails_gracefully_when_a_console_exists() =>
+        Should.NotThrow(() => ParentConsole.TryAttach()); // The test host already owns a console.
+
+    [Fact]
+    public void Successful_attach_reopens_the_standard_streams()
     {
-        var originalOut = Console.Out;
-        var originalErr = Console.Error;
-        try
-        {
-            // The test host usually already owns a console, so AttachConsole fails gracefully.
-            Should.NotThrow(() => ParentConsole.TryAttach());
-        }
-        finally
-        {
-            Console.SetOut(originalOut);
-            Console.SetError(originalErr);
-        }
+        ParentConsole.TryAttach(() => true).ShouldBeTrue();
+
+        Console.Out.ShouldNotBeSameAs(_originalOut);
+        Console.Error.ShouldNotBeSameAs(_originalErr);
+    }
+
+    [Fact]
+    public void Failed_attach_keeps_the_streams()
+    {
+        ParentConsole.TryAttach(() => false).ShouldBeFalse();
+
+        Console.Out.ShouldBeSameAs(_originalOut);
+    }
+
+    public void Dispose()
+    {
+        Console.SetOut(_originalOut);
+        Console.SetError(_originalErr);
     }
 }

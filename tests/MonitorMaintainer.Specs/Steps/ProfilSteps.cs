@@ -93,6 +93,13 @@ public sealed class ProfilSteps(ProfileContext context)
         context.LastResult = await context.RunAsync(() => Applier.ApplyAsync(profile)).ConfigureAwait(false);
     }
 
+    [Given("ich habe das Profil {string} angewendet und behalten")]
+    public async Task GivenAppliedAndKept(string name)
+    {
+        await WhenApply(name).ConfigureAwait(false);
+        Applier.Confirm();
+    }
+
     [When("ich im Countdown {string} wähle")]
     public Task WhenCountdownChoice(string choice) => choice switch
     {

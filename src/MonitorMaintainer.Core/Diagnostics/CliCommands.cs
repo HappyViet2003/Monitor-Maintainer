@@ -15,8 +15,9 @@ public sealed class CliCommands
     private readonly IDisplayConfigApi _config;
     private readonly IDisplayModeApi _modes;
     private readonly IFileSystem _fileSystem;
+    private readonly IAudioEndpointApi? _audio;
 
-    public CliCommands(IDisplayConfigApi config, IDisplayModeApi modes, IFileSystem fileSystem)
+    public CliCommands(IDisplayConfigApi config, IDisplayModeApi modes, IFileSystem fileSystem, IAudioEndpointApi? audio = null)
     {
         ArgumentNullException.ThrowIfNull(config);
         ArgumentNullException.ThrowIfNull(modes);
@@ -24,6 +25,7 @@ public sealed class CliCommands
         _config = config;
         _modes = modes;
         _fileSystem = fileSystem;
+        _audio = audio;
     }
 
     public int Run(CommandLineOptions options, TextWriter output, TextWriter error)
@@ -64,7 +66,7 @@ public sealed class CliCommands
     {
         var inventory = new DisplayEnumerator(_config, _modes).Enumerate();
         var capabilities = new CapabilityChecker(_config, _modes).Check();
-        var report = DiagnosticsReport.Format(inventory, capabilities);
+        var report = DiagnosticsReport.Format(inventory, capabilities) + AudioSection();
 
         if (options.OutputFile is null)
         {
@@ -90,5 +92,31 @@ public sealed class CliCommands
         _fileSystem.File.WriteAllText(options.OutputFile!, fixture.ToJson());
         output.WriteLine($"Hardware-Aufnahme gespeichert: {options.OutputFile}{(options.RawExport ? " (unbereinigt)" : string.Empty)}");
         return Success;
+    }
+
+    private string AudioSection()
+    {
+        if (_audio is null)
+        {
+            return string.Empty;
+        }
+
+        var text = new System.Text.StringBuilder();
+        text.AppendLine().AppendLine("Sound-Ausgänge:");
+        try
+        {
+            var current = _audio.GetDefaultOutput();
+            foreach (var output in _audio.ListOutputs())
+            {
+                text.AppendLine($"  {(output.Id == current?.Id ? "*" : " ")} {output.Name}");
+                text.AppendLine($"      {output.Id}");
+            }
+        }
+        catch (AudioApiException ex)
+        {
+            text.AppendLine($"  nicht lesbar: {ex.Message}");
+        }
+
+        return text.ToString();
     }
 }

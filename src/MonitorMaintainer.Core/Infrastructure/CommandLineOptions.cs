@@ -14,12 +14,14 @@ public sealed record CommandLineOptions(
     bool Simulate,
     string? SimulationFixture,
     bool RawExport,
+    bool StartHidden,
     IReadOnlyList<string> Errors)
 {
     public const string Usage = """
         Monitor-Maintainer.exe [Optionen]
 
-          (ohne Optionen)        startet die App im Infobereich der Taskleiste
+          (ohne Optionen)        startet die App im Infobereich der Taskleiste und zeigt die Profile
+          --autostart            startet unsichtbar im Infobereich (für den Windows-Autostart)
           --diag [--out DATEI]   gibt erkannte Bildschirme und Fähigkeiten aus
           --export DATEI         speichert die rohen Hardware-Daten als JSON (bereinigt)
           --raw                  mit --export: ohne Bereinigung von IDs
@@ -37,6 +39,7 @@ public sealed record CommandLineOptions(
         var simulate = false;
         string? fixture = null;
         var raw = false;
+        var hidden = false;
         var errors = new List<string>();
 
         for (var i = 0; i < args.Count; i++)
@@ -53,6 +56,9 @@ public sealed record CommandLineOptions(
                     break;
                 case "--OUT":
                     output = TakeValue(args, ref i, arg, errors) ?? output;
+                    break;
+                case "--AUTOSTART":
+                    hidden = true;
                     break;
                 case "--RAW":
                     raw = true;
@@ -81,7 +87,7 @@ public sealed record CommandLineOptions(
             errors.Add("--out ist nur zusammen mit --diag erlaubt.");
         }
 
-        return new CommandLineOptions(mode, output, simulate, fixture, raw, errors);
+        return new CommandLineOptions(mode, output, simulate, fixture, raw, hidden, errors);
     }
 
     private static AppMode SetMode(AppMode current, AppMode requested, List<string> errors)

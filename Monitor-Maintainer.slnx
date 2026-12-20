@@ -8,6 +8,7 @@
   <Folder Name="/tests/">
     <Project Path="tests/MonitorMaintainer.App.Tests/MonitorMaintainer.App.Tests.csproj" />
     <Project Path="tests/MonitorMaintainer.Core.Tests/MonitorMaintainer.Core.Tests.csproj" />
+    <Project Path="tests/MonitorMaintainer.E2ETests/MonitorMaintainer.E2ETests.csproj" />
     <Project Path="tests/MonitorMaintainer.IntegrationTests/MonitorMaintainer.IntegrationTests.csproj" />
     <Project Path="tests/MonitorMaintainer.Specs/MonitorMaintainer.Specs.csproj" />
   </Folder>

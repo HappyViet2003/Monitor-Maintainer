@@ -11,7 +11,7 @@ namespace MonitorMaintainer.Simulation;
 /// <remarks>
 /// State is kept with the fixture's adapter ids; <see cref="SimulateReboot"/> only changes the ids seen from outside.
 /// </remarks>
-public sealed class SimulatedDisplayHardware : IDisplayConfigApi, IDisplayModeApi
+public sealed class SimulatedDisplayHardware : IDisplayConfigApi, IDisplayModeApi, IDisplayExtrasApi
 {
     public const string SnapshotFormat = "simulation-v1";
 
@@ -25,6 +25,7 @@ public sealed class SimulatedDisplayHardware : IDisplayConfigApi, IDisplayModeAp
     private readonly Dictionary<(AdapterId, uint), FixtureSource> _sources;
     private readonly Dictionary<(AdapterId, uint), RawDisplayMode> _currentModes = [];
     private readonly Dictionary<string, IReadOnlyList<RawDisplayMode>> _monitorModes = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<(AdapterId, uint), int> _dpiRelative = [];
     private int _rebootCount;
 
     public SimulatedDisplayHardware(HardwareFixture fixture)
@@ -392,6 +393,67 @@ public sealed class SimulatedDisplayHardware : IDisplayConfigApi, IDisplayModeAp
             _currentModes[key] = mode with { PositionX = mode.PositionX - anchor.PositionX, PositionY = mode.PositionY - anchor.PositionY };
         }
     }
+
+    /// <summary>When set, HDR and scaling changes fail with this error code.</summary>
+    public int? ExtrasErrorCode { get; set; }
+
+    /// <summary>When true, scaling changes are accepted but have no effect (read-back mismatch).</summary>
+    public bool IgnoreScalingChanges { get; set; }
+
+    public void SetHdr(AdapterId adapter, uint targetId, bool enabled)
+    {
+        lock (_gate)
+        {
+            var key = (In(adapter), targetId);
+            if (ExtrasErrorCode is not null || !_targets.TryGetValue(key, out var target) || target.AdvancedColor is not { Supported: true } color)
+            {
+                throw new DisplayApiException("DisplayConfigSetDeviceInfo(HDR)", ExtrasErrorCode ?? ErrorInvalidParameter);
+            }
+
+            _targets[key] = target with { AdvancedColor = color with { Enabled = enabled } };
+        }
+    }
+
+    public RawDpiScale? GetDpiScale(AdapterId adapter, uint sourceId)
+    {
+        lock (_gate)
+        {
+            var key = (In(adapter), sourceId);
+            if (!_currentModes.TryGetValue(key, out var mode))
+            {
+                return null;
+            }
+
+            var (min, max) = DpiRange(mode.Width);
+            return new RawDpiScale(min, _dpiRelative.GetValueOrDefault(key), max);
+        }
+    }
+
+    public void SetDpiScale(AdapterId adapter, uint sourceId, int relative)
+    {
+        lock (_gate)
+        {
+            var key = (In(adapter), sourceId);
+            if (ExtrasErrorCode is not null || !_currentModes.TryGetValue(key, out var mode))
+            {
+                throw new DisplayApiException("DisplayConfigSetDeviceInfo(Skalierung)", ExtrasErrorCode ?? ErrorInvalidParameter);
+            }
+
+            var (min, max) = DpiRange(mode.Width);
+            if (!IgnoreScalingChanges)
+            {
+                _dpiRelative[key] = Math.Clamp(relative, min, max);
+            }
+        }
+    }
+
+    /// <summary>Windows-like ranges: recommended 150 % for 4K, 125 % for 1440p, 100 % below; larger screens allow more.</summary>
+    private static (int Min, int Max) DpiRange(int width) => width switch
+    {
+        >= 3840 => (-2, 5),
+        >= 2560 => (-1, 2),
+        _ => (0, 1),
+    };
 
     internal sealed record SimulationSnapshot(int RebootCount, List<PathSelection> Active, List<SourceMode> Modes);
 

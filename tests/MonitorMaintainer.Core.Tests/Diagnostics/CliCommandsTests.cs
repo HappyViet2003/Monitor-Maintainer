@@ -37,6 +37,31 @@ public class CliCommandsTests
     }
 
     [Fact]
+    public void Diag_lists_sound_outputs_with_the_current_default()
+    {
+        var audio = SimulatedAudio.ForFixture(_hw);
+
+        new CliCommands(_hw, _hw, _fs, audio).Run(Parse("--diag"), _out, _err).ShouldBe(CliCommands.Success);
+
+        var text = _out.ToString();
+        text.ShouldContain("Sound-Ausgänge:");
+        text.ShouldContain("  * Lautsprecher (Realtek(R) Audio)");
+        text.ShouldContain("    Q27G2SG4 (NVIDIA High Definition Audio)");
+        text.ShouldNotContain("LG TV SSCR2 (NVIDIA");
+    }
+
+    [Fact]
+    public void Diag_reports_unreadable_sound_outputs()
+    {
+        var audio = NSubstitute.Substitute.For<IAudioEndpointApi>();
+        NSubstitute.ExceptionExtensions.ExceptionExtensions.Throws(audio.GetDefaultOutput(), new AudioApiException("kein Dienst"));
+
+        new CliCommands(_hw, _hw, _fs, audio).Run(Parse("--diag"), _out, _err);
+
+        _out.ToString().ShouldContain("  nicht lesbar: kein Dienst");
+    }
+
+    [Fact]
     public void Diag_writes_report_to_file()
     {
         Commands.Run(Parse("--diag", "--out", @"C:\diag.txt"), _out, _err).ShouldBe(CliCommands.Success);

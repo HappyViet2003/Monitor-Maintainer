@@ -15,6 +15,18 @@ public class CommandLineOptionsTests
     }
 
     [Fact]
+    public void Autostart_starts_hidden_in_the_tray()
+    {
+        var options = CommandLineOptions.Parse(["--Autostart"]);
+
+        options.Mode.ShouldBe(AppMode.Tray);
+        options.StartHidden.ShouldBeTrue();
+        options.IsValid.ShouldBeTrue();
+        CommandLineOptions.Parse([]).StartHidden.ShouldBeFalse();
+        CommandLineOptions.Usage.ShouldContain("--autostart");
+    }
+
+    [Fact]
     public void Diag_with_output_file()
     {
         var options = CommandLineOptions.Parse(["--diag", "--out", "bericht.txt"]);

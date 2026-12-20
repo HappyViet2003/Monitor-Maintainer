@@ -35,7 +35,12 @@ public partial class App : Application
         if (options.Mode != AppMode.Tray || !options.IsValid)
         {
             ParentConsole.TryAttach();
-            var exitCode = new CliCommands(config, modes, new FileSystem(), audio).Run(options, Console.Out, Console.Error);
+            var fileSystem = new FileSystem();
+
+            // The real self-test saves a pending revert (undone at the next start after a crash); the simulated one never touches real files.
+            var safety = options.Simulate ? null : new SafetyStore(AppPaths.ForCurrentUser(), fileSystem);
+            var selfTest = new SelfTest(config, modes, extras, nvidia, audio, safety);
+            var exitCode = new CliCommands(config, modes, fileSystem, audio, selfTest).Run(options, Console.Out, Console.Error);
             Shutdown(exitCode);
             return;
         }

@@ -4,7 +4,7 @@
 
 Eine Windows-Tray-App, mit der du **Bildschirm- und Sound-Profile** anlegst und per **einem Klick** zwischen ihnen wechselst, z. B. von „zwei Monitore" zu „nur Fernseher".
 
-> Status: Alle Funktionen sind eingebaut (Tray, Editor, Countdown, Notfall-Hotkey, Autostart, HDR, Skalierung, NVIDIA-Farbe, Sound). Als Nächstes kommen Tests und Coverage für die neuen Teile. Der Fortschritt ist an den Checkpoint-Tags `cp-01` … `cp-09` ablesbar.
+> Status: Alle Funktionen sind eingebaut (Tray, Editor, Countdown, Notfall-Hotkey, Autostart, HDR, Skalierung, NVIDIA-Farbe, Sound). Alle Testebenen sind abgedeckt, das 90-%-Coverage-Gate (Zeilen und Branches) ist in der CI aktiv. Der Fortschritt ist an den Checkpoint-Tags `cp-01` … `cp-09` ablesbar.
 
 ## Was ein Profil festlegt
 

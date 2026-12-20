@@ -31,8 +31,7 @@ jobs:
 
       - name: Build, Tests (Unit, Gherkin, ReadOnly-Integration), Coverage >= 90 %
         shell: pwsh
-        # Coverage wird vorerst nur berichtet (Gate 0 %), bis die App fertig ist; danach wieder 90 %.
-        run: ./build/test.ps1 -Configuration Release -Threshold 0
+        run: ./build/test.ps1 -Configuration Release
 
       - name: Coverage-Zusammenfassung
         if: always()

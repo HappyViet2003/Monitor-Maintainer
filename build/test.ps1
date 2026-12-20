@@ -100,7 +100,7 @@ try {
     }
 
     Invoke-Checked 'Coverage-Report erstellen' {
-        dotnet reportgenerator "-reports:$results/**/*.cobertura.xml" "-targetdir:$coverageDir" `
+        dotnet reportgenerator "-reports:$results/**/*cobertura*.xml" "-targetdir:$coverageDir" `
             '-reporttypes:Html;Cobertura;TextSummary;MarkdownSummaryGithub' '-verbosity:Warning'
     }
 

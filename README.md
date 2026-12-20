@@ -23,6 +23,17 @@ Nach jedem Wechsel fragt ein **Sicherheits-Countdown**, ob die neue Einstellung 
 - Windows 10/11 (x64)
 - [.NET 10](https://dotnet.microsoft.com/download/dotnet/10.0) Desktop Runtime zum Ausführen, .NET 10 SDK zum Bauen
 
+## Diagnose und Hardware-Aufnahmen
+
+```powershell
+Monitor-Maintainer.exe --diag                 # erkannte Bildschirme, Modi, HDR und Funktionen
+Monitor-Maintainer.exe --diag --out diag.txt  # dasselbe in eine Datei
+Monitor-Maintainer.exe --export hw.json       # bereinigte Aufnahme der rohen Hardware-Daten
+Monitor-Maintainer.exe --simulate             # App mit simulierter Hardware starten
+```
+
+Aufnahmen (`--export`) sind bereinigt: Adapter-IDs werden neu nummeriert und PnP-Instanz-IDs aus den Gerätepfaden entfernt. Die Simulation spielt eine solche Aufnahme ab (`src/MonitorMaintainer.Simulation/Fixtures`). Dieselben Contract-Tests laufen gegen Simulation und echte Hardware.
+
 ## Bauen und testen
 
 ```powershell

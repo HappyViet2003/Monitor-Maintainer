@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/MonitorMaintainer.Core/MonitorMaintainer.Core.csproj" />
+    <Project Path="src/MonitorMaintainer.Native/MonitorMaintainer.Native.csproj" />
+    <Project Path="src/MonitorMaintainer.Simulation/MonitorMaintainer.Simulation.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/MonitorMaintainer.Core.Tests/MonitorMaintainer.Core.Tests.csproj" />
+    <Project Path="tests/MonitorMaintainer.IntegrationTests/MonitorMaintainer.IntegrationTests.csproj" />
+    <Project Path="tests/MonitorMaintainer.Specs/MonitorMaintainer.Specs.csproj" />
+  </Folder>
+</Solution>

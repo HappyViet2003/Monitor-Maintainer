@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+    <PackageReference Include="NSubstitute" />
+    <PackageReference Include="TestableIO.System.IO.Abstractions.TestingHelpers" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\MonitorMaintainer.Core\MonitorMaintainer.Core.csproj" />
+    <ProjectReference Include="..\..\src\MonitorMaintainer.Simulation\MonitorMaintainer.Simulation.csproj" />
+  </ItemGroup>
+</Project>

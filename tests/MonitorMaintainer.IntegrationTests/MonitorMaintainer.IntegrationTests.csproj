@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\MonitorMaintainer.Core\MonitorMaintainer.Core.csproj" />
+    <ProjectReference Include="..\..\src\MonitorMaintainer.Native\MonitorMaintainer.Native.csproj" />
+    <ProjectReference Include="..\..\src\MonitorMaintainer.Simulation\MonitorMaintainer.Simulation.csproj" />
+  </ItemGroup>
+</Project>

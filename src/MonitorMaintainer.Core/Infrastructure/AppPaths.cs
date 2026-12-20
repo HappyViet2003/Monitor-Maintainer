@@ -26,6 +26,8 @@ public sealed class AppPaths
 
     public string LastConfirmedFile => Path.Combine(Root, "last-confirmed.json");
 
+    public string ModesCacheFile => Path.Combine(Root, "modes-cache.json");
+
     public string LogsDirectory => Path.Combine(Root, "logs");
 
     /// <summary>Resolves the paths for the current user.</summary>

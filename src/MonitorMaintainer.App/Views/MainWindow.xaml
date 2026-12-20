@@ -1,0 +1,23 @@
+<ui:FluentWindow x:Class="MonitorMaintainer.App.Views.MainWindow"
+                 xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                 xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+                 Title="{Binding Title}"
+                 AutomationProperties.AutomationId="MainWindow"
+                 Width="640" Height="400"
+                 WindowStartupLocation="CenterScreen"
+                 ExtendsContentIntoTitleBar="True"
+                 WindowBackdropType="Mica">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <ui:TitleBar Grid.Row="0" Title="{Binding Title}" />
+        <StackPanel Grid.Row="1" Margin="24" VerticalAlignment="Center">
+            <ui:TextBlock FontTypography="Title" Text="{Binding Title}" />
+            <ui:TextBlock AutomationProperties.AutomationId="StatusText" Margin="0,8,0,0" Text="{Binding Status}" />
+            <ui:TextBlock Margin="0,16,0,0" FontTypography="Caption" Text="{Binding DataDirectory, StringFormat=Daten: {0}}" />
+        </StackPanel>
+    </Grid>
+</ui:FluentWindow>

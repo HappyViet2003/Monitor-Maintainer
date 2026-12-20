@@ -62,6 +62,34 @@ public class CliCommandsTests
     }
 
     [Fact]
+    public void Selftest_prints_the_warning_and_the_report()
+    {
+        var selfTest = new SelfTest(_hw, _hw, _hw, new SimulatedNvidia(_hw), SimulatedAudio.ForFixture(_hw));
+
+        new CliCommands(_hw, _hw, _fs, selfTest: selfTest).Run(Parse("--selftest"), _out, _err).ShouldBe(CliCommands.Success);
+
+        _out.ToString().ShouldStartWith(SelfTest.Warning);
+        _out.ToString().ShouldContain("Ergebnis: bestanden");
+    }
+
+    [Fact]
+    public void Failed_selftest_returns_an_error_code()
+    {
+        _hw.ExtrasErrorCode = 5;
+        var selfTest = new SelfTest(_hw, _hw, _hw, new SimulatedNvidia(_hw), SimulatedAudio.ForFixture(_hw));
+
+        new CliCommands(_hw, _hw, _fs, selfTest: selfTest).Run(Parse("--selftest"), _out, _err).ShouldBe(CliCommands.Failure);
+        _out.ToString().ShouldContain("Ergebnis: nicht bestanden");
+    }
+
+    [Fact]
+    public void Selftest_without_apis_is_not_available()
+    {
+        Commands.Run(Parse("--selftest"), _out, _err).ShouldBe(CliCommands.Failure);
+        _err.ToString().ShouldContain("nicht verfügbar");
+    }
+
+    [Fact]
     public void Diag_writes_report_to_file()
     {
         Commands.Run(Parse("--diag", "--out", @"C:\diag.txt"), _out, _err).ShouldBe(CliCommands.Success);

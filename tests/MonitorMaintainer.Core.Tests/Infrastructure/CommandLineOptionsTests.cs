@@ -27,6 +27,19 @@ public class CommandLineOptionsTests
     }
 
     [Fact]
+    public void Selftest_is_its_own_command()
+    {
+        var options = CommandLineOptions.Parse(["--SelfTest"]);
+
+        options.Mode.ShouldBe(AppMode.SelfTest);
+        options.IsValid.ShouldBeTrue();
+        CommandLineOptions.Parse(["--selftest", "--simulate"]).Simulate.ShouldBeTrue();
+        CommandLineOptions.Parse(["--selftest", "--out", "x.txt"]).Errors.ShouldBe(["--out ist nur zusammen mit --diag erlaubt."]);
+        CommandLineOptions.Parse(["--selftest", "--diag"]).Errors.ShouldBe(["Nur einer der Befehle --diag, --export und --selftest ist erlaubt."]);
+        CommandLineOptions.Usage.ShouldContain("--selftest");
+    }
+
+    [Fact]
     public void Diag_with_output_file()
     {
         var options = CommandLineOptions.Parse(["--diag", "--out", "bericht.txt"]);
@@ -61,7 +74,7 @@ public class CommandLineOptionsTests
     [InlineData(new[] { "--export" }, "--export erwartet einen Dateinamen.")]
     [InlineData(new[] { "--export", "--diag" }, "--export erwartet einen Dateinamen.")]
     [InlineData(new[] { "--diag", "--out" }, "--out erwartet einen Dateinamen.")]
-    [InlineData(new[] { "--diag", "--export", "x.json" }, "--diag und --export können nicht kombiniert werden.")]
+    [InlineData(new[] { "--diag", "--export", "x.json" }, "Nur einer der Befehle --diag, --export und --selftest ist erlaubt.")]
     [InlineData(new[] { "--diag", "--raw" }, "--raw ist nur zusammen mit --export erlaubt.")]
     [InlineData(new[] { "--out", "x.txt" }, "--out ist nur zusammen mit --diag erlaubt.")]
     [InlineData(new[] { "--quatsch" }, "Unbekannte Option: --quatsch")]

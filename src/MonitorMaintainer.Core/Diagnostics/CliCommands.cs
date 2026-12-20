@@ -5,7 +5,7 @@ using MonitorMaintainer.Core.Infrastructure;
 
 namespace MonitorMaintainer.Core.Diagnostics;
 
-/// <summary>Console commands (<c>--diag</c>, <c>--export</c>). Return the process exit code.</summary>
+/// <summary>Console commands (<c>--diag</c>, <c>--export</c>, <c>--selftest</c>). Return the process exit code.</summary>
 public sealed class CliCommands
 {
     public const int Success = 0;
@@ -16,8 +16,9 @@ public sealed class CliCommands
     private readonly IDisplayModeApi _modes;
     private readonly IFileSystem _fileSystem;
     private readonly IAudioEndpointApi? _audio;
+    private readonly SelfTest? _selfTest;
 
-    public CliCommands(IDisplayConfigApi config, IDisplayModeApi modes, IFileSystem fileSystem, IAudioEndpointApi? audio = null)
+    public CliCommands(IDisplayConfigApi config, IDisplayModeApi modes, IFileSystem fileSystem, IAudioEndpointApi? audio = null, SelfTest? selfTest = null)
     {
         ArgumentNullException.ThrowIfNull(config);
         ArgumentNullException.ThrowIfNull(modes);
@@ -26,6 +27,7 @@ public sealed class CliCommands
         _modes = modes;
         _fileSystem = fileSystem;
         _audio = audio;
+        _selfTest = selfTest;
     }
 
     public int Run(CommandLineOptions options, TextWriter output, TextWriter error)
@@ -52,6 +54,7 @@ public sealed class CliCommands
             {
                 AppMode.Diagnostics => RunDiagnostics(options, output),
                 AppMode.Export => RunExport(options, output),
+                AppMode.SelfTest => RunSelfTest(output, error),
                 _ => throw new ArgumentException("Kein Konsolenbefehl angegeben.", nameof(options)),
             };
         }
@@ -79,6 +82,23 @@ public sealed class CliCommands
         }
 
         return Success;
+    }
+
+    private int RunSelfTest(TextWriter output, TextWriter error)
+    {
+        if (_selfTest is null)
+        {
+            error.WriteLine("Der Selbsttest ist hier nicht verfügbar.");
+            return Failure;
+        }
+
+        output.WriteLine(SelfTest.Warning);
+        output.WriteLine();
+
+        // Run off the caller's thread: the WPF start-up thread has a synchronization context.
+        var report = Task.Run(() => _selfTest.RunAsync()).GetAwaiter().GetResult();
+        output.Write(report.Format());
+        return report.Passed ? Success : Failure;
     }
 
     private int RunExport(CommandLineOptions options, TextWriter output)

@@ -5,6 +5,7 @@ public enum AppMode
     Tray,
     Diagnostics,
     Export,
+    SelfTest,
 }
 
 /// <summary>Parsed command line of <c>Monitor-Maintainer.exe</c>.</summary>
@@ -24,6 +25,7 @@ public sealed record CommandLineOptions(
           --autostart            startet unsichtbar im Infobereich (für den Windows-Autostart)
           --diag [--out DATEI]   gibt erkannte Bildschirme und Fähigkeiten aus
           --export DATEI         speichert die rohen Hardware-Daten als JSON (bereinigt)
+          --selftest             prüft Skalierung, HDR, NVIDIA-Farbe und Sound am echten PC (mit sofortigem Zurücksetzen)
           --raw                  mit --export: ohne Bereinigung von IDs
           --simulate [NAME]      nutzt simulierte Hardware statt der echten
         """;
@@ -54,6 +56,9 @@ public sealed record CommandLineOptions(
                     mode = SetMode(mode, AppMode.Export, errors);
                     output = TakeValue(args, ref i, arg, errors) ?? output;
                     break;
+                case "--SELFTEST":
+                    mode = SetMode(mode, AppMode.SelfTest, errors);
+                    break;
                 case "--OUT":
                     output = TakeValue(args, ref i, arg, errors) ?? output;
                     break;
@@ -82,7 +87,7 @@ public sealed record CommandLineOptions(
             errors.Add("--raw ist nur zusammen mit --export erlaubt.");
         }
 
-        if (mode == AppMode.Tray && output is not null)
+        if (mode is AppMode.Tray or AppMode.SelfTest && output is not null)
         {
             errors.Add("--out ist nur zusammen mit --diag erlaubt.");
         }
@@ -94,7 +99,7 @@ public sealed record CommandLineOptions(
     {
         if (current != AppMode.Tray && current != requested)
         {
-            errors.Add("--diag und --export können nicht kombiniert werden.");
+            errors.Add("Nur einer der Befehle --diag, --export und --selftest ist erlaubt.");
         }
 
         return requested;

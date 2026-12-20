@@ -11,7 +11,7 @@ namespace MonitorMaintainer.App.Services;
 /// <summary>Composition root: creates every service of the tray app once.</summary>
 internal sealed class AppServices
 {
-    public AppServices(AppPaths paths, IDisplayConfigApi config, IDisplayModeApi modes, IDisplayExtrasApi extras, IAudioEndpointApi audio, bool simulated)
+    public AppServices(AppPaths paths, IDisplayConfigApi config, IDisplayModeApi modes, IDisplayExtrasApi extras, INvidiaColorApi nvidia, IAudioEndpointApi audio, bool simulated)
     {
         Paths = paths;
         Config = config;
@@ -25,6 +25,7 @@ internal sealed class AppServices
         [
             new HdrStep(config, extras, TimeProvider.System),
             new ScalingStep(config, extras),
+            new NvidiaColorStep(nvidia),
             new AudioStep(audio, TimeProvider.System, () => TimeSpan.FromSeconds(Settings.AudioTimeoutSeconds)),
         ];
         Safety = new SafetyStore(paths, fileSystem);

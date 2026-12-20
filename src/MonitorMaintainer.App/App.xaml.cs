@@ -12,6 +12,7 @@ using MonitorMaintainer.Core.Profiles;
 using MonitorMaintainer.Native.Audio;
 using MonitorMaintainer.Native.Displays;
 using MonitorMaintainer.Native.Infrastructure;
+using MonitorMaintainer.Native.Nvidia;
 using MonitorMaintainer.Simulation;
 
 namespace MonitorMaintainer.App;
@@ -29,7 +30,7 @@ public partial class App : Application
     {
         base.OnStartup(e);
         var options = CommandLineOptions.Parse(e.Args);
-        var (config, modes, extras, audio) = CreateApis(options);
+        var (config, modes, extras, nvidia, audio) = CreateApis(options);
 
         if (options.Mode != AppMode.Tray || !options.IsValid)
         {
@@ -51,7 +52,7 @@ public partial class App : Application
         AppLog.Info($"Start {typeof(App).Assembly.GetName().Version} {(options.Simulate ? "(Simulation)" : string.Empty)}");
         RegisterCrashHandlers();
 
-        _services = new AppServices(paths, config, modes, extras, audio, options.Simulate);
+        _services = new AppServices(paths, config, modes, extras, nvidia, audio, options.Simulate);
         _services.Library.Load();
         _tray = new TrayController();
         _hotkey = new HotkeyHost();
@@ -80,16 +81,16 @@ public partial class App : Application
         base.OnExit(e);
     }
 
-    private static (IDisplayConfigApi Config, IDisplayModeApi Modes, IDisplayExtrasApi Extras, IAudioEndpointApi Audio) CreateApis(CommandLineOptions options)
+    private static (IDisplayConfigApi Config, IDisplayModeApi Modes, IDisplayExtrasApi Extras, INvidiaColorApi Nvidia, IAudioEndpointApi Audio) CreateApis(CommandLineOptions options)
     {
         if (options.Simulate)
         {
             var hardware = HardwareFixtures.CreateHardware(options.SimulationFixture ?? HardwareFixtures.Rtx2080AocLgTv);
-            return (hardware, hardware, hardware, SimulatedAudio.ForFixture(hardware));
+            return (hardware, hardware, hardware, new SimulatedNvidia(hardware), SimulatedAudio.ForFixture(hardware));
         }
 
         var ccd = new CcdDisplayConfigApi();
-        return (ccd, new GdiDisplayModeApi(), ccd, new CoreAudioEndpointApi());
+        return (ccd, new GdiDisplayModeApi(), ccd, new NvidiaColorApi(), new CoreAudioEndpointApi());
     }
 
     private async Task StartAsync(bool hidden)

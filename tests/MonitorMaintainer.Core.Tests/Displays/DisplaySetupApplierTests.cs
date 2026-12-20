@@ -39,15 +39,64 @@ public class DisplaySetupApplierTests
     }
 
     [Fact]
-    public void Reapplying_the_current_setup_does_not_touch_the_topology()
+    public void Reapplying_the_current_setup_touches_neither_topology_nor_modes()
     {
         var current = DisplaySetup.FromInventory(Inventory);
 
         var result = new DisplaySetupApplier(_hw, _hw).Apply(current);
 
         result.Outcome.ShouldBe(ApplyOutcome.Applied);
+        result.Previous.ShouldNotBeNull();
         _hw.SetActivePathsCalls.ShouldBe(0);
-        _hw.ApplyModesCalls.ShouldBe(1);
+        _hw.ApplyModesCalls.ShouldBe(0);
+    }
+
+    [Fact]
+    public void Only_monitors_whose_mode_differs_are_committed()
+    {
+        _fake.AddMonitor(1, "A", active: true, sourceId: 0).AddMonitor(2, "B", active: true, sourceId: 1, x: 1920);
+        _fake.SupportedModes[@"\\.\DISPLAY2"].Add(new RawDisplayMode(1920, 1080, 144, 32, 0, 0, 0));
+        var inventory = new DisplayEnumerator(_fake, _fake).Enumerate();
+        var setup = SetupOf(inventory, ("A", 0, true), ("B", 1920, false)) is var s
+            ? s with { Displays = [s.Displays[0], s.Displays[1] with { RefreshHz = 144 }] }
+            : null!;
+
+        new DisplaySetupApplier(_fake, _fake).Apply(setup);
+
+        _fake.ApplyModesCalls.Single().ShouldBe([new ModeChange(@"\\.\DISPLAY2", 1920, 1080, 144, 1920, 0, false)]);
+    }
+
+    [Fact]
+    public void A_neighbouring_refresh_rate_is_a_different_mode()
+    {
+        _fake.AddMonitor(1, "A", active: true, sourceId: 0, hz: 59);
+        _fake.SupportedModes[@"\\.\DISPLAY1"].Add(new RawDisplayMode(1920, 1080, 60, 32, 0, 0, 0));
+        var inventory = new DisplayEnumerator(_fake, _fake).Enumerate();
+
+        new DisplaySetupApplier(_fake, _fake).Apply(SetupOf(inventory, ("A", 0, true)));
+
+        _fake.ApplyModesCalls.Single().Single().RefreshHz.ShouldBe(60);
+    }
+
+    [Fact]
+    public void Monitor_switched_on_in_the_saved_mode_is_not_committed_again()
+    {
+        var applier = new DisplaySetupApplier(_hw, _hw);
+        var q27 = MonitorRef.From(Inventory.FindByName("Q27G2SG4")!);
+        var lg = MonitorRef.From(Inventory.FindByName("LG ULTRAGEAR")!);
+        applier.Apply(Only("LG TV SSCR2", 3840, 2160, 120));
+        var commitsBefore = _hw.ApplyModesCalls;
+
+        // The simulation switches monitors on at native resolution and 60 Hz, side by side.
+        var result = applier.Apply(new DisplaySetup(
+        [
+            new(q27, 2560, 1440, 60, 0, 0, true),
+            new(lg, 1920, 1080, 60, 2560, 0, false),
+        ]));
+
+        result.Outcome.ShouldBe(ApplyOutcome.Applied);
+        _hw.SetActivePathsCalls.ShouldBe(2);
+        _hw.ApplyModesCalls.ShouldBe(commitsBefore);
     }
 
     [Fact]
@@ -89,7 +138,7 @@ public class DisplaySetupApplierTests
         _hw.ApplyModesErrorCode = -1;
         _hw.RestoreErrorCode = 31;
 
-        var result = new DisplaySetupApplier(_hw, _hw).Apply(Only("LG TV SSCR2", 3840, 2160, 60));
+        var result = new DisplaySetupApplier(_hw, _hw).Apply(Only("LG TV SSCR2", 3840, 2160, 120));
 
         result.Outcome.ShouldBe(ApplyOutcome.Failed);
         result.Previous.ShouldNotBeNull();
@@ -196,6 +245,7 @@ public class DisplaySetupApplierTests
     public void Read_back_reports_monitor_that_went_dark_and_tolerates_one_hz()
     {
         _fake.AddMonitor(1, "A", active: true, sourceId: 0).AddMonitor(2, "B", active: true, sourceId: 1, x: 1920);
+        _fake.CurrentModes[@"\\.\DISPLAY1"] = new RawDisplayMode(1920, 1080, 59, 32, 0, 0, 0);
         var inventory = new DisplayEnumerator(_fake, _fake).Enumerate();
         _fake.OnApplyModes = _ =>
         {

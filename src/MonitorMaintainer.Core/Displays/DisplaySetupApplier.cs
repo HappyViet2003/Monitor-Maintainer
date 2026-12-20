@@ -102,7 +102,11 @@ public sealed class DisplaySetupApplier
                 _config.SetActivePaths(selections);
             }
 
-            _modes.ApplyModes(PlanModes(normalized));
+            var changes = PlanModes(normalized);
+            if (changes.Count > 0)
+            {
+                _modes.ApplyModes(changes);
+            }
         }
         catch (Exception ex) when (ex is DisplayApiException or ApplyAbortedException)
         {
@@ -151,12 +155,28 @@ public sealed class DisplaySetupApplier
                 throw new ApplyAbortedException(problem);
             }
 
+            if (IsInPlace(monitor, entry))
+            {
+                // Every mode commit makes the monitor go black for a moment, even with identical values.
+                continue;
+            }
+
             changes.Add(new ModeChange(monitor.GdiDeviceName, entry.Width, entry.Height, entry.RefreshHz, entry.X, entry.Y, entry.IsPrimary));
         }
 
         // Windows wants the primary monitor first.
         return [.. changes.OrderByDescending(c => c.IsPrimary)];
     }
+
+    /// <summary>
+    /// True when the monitor already shows exactly this mode at this position (after the topology change
+    /// Windows often restores the saved mode by itself). Refresh rates must match exactly: GDI lists
+    /// e.g. 59 and 60 Hz as different modes.
+    /// </summary>
+    private static bool IsInPlace(MonitorInfo monitor, DisplaySetupEntry entry) =>
+        monitor.CurrentMode == entry.Mode
+        && monitor.Position == entry.Position
+        && monitor.IsPrimary == entry.IsPrimary;
 
     private static string? Unsupported(MonitorInfo monitor, DisplayMode mode) =>
         monitor.SupportedModes.Count > 0 && !monitor.SupportedModes.Contains(mode)

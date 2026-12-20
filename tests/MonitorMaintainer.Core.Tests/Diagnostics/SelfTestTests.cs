@@ -195,14 +195,14 @@ public class SelfTestTests
     }
 
     [Fact]
-    public async Task Refused_display_change_fails_the_reapply_check()
+    public async Task Reapplying_the_current_configuration_commits_no_mode()
     {
         _sim.Hardware.ApplyModesErrorCode = 31;
 
         var check = Check(await Run(), "Konfiguration erneut anwenden");
 
-        check.Status.ShouldBe(SelfTestStatus.Failed);
-        check.Detail.ShouldContain("Der vorherige Zustand wurde wiederhergestellt.");
+        check.Status.ShouldBe(SelfTestStatus.Passed);
+        _sim.Hardware.ApplyModesCalls.ShouldBe(0);
     }
 
     [Fact]

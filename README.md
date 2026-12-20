@@ -21,7 +21,21 @@ Nach jedem Wechsel fragt ein **Sicherheits-Countdown**, ob die neue Einstellung 
 ## Voraussetzungen
 
 - Windows 10/11 (x64)
-- [.NET 10](https://dotnet.microsoft.com/download/dotnet/10.0) Desktop Runtime zum Ausführen, .NET 10 SDK zum Bauen
+- Zum Ausführen der fertigen EXE: nichts weiter (sie bringt .NET mit)
+- Zum Bauen: [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) (`winget install Microsoft.DotNet.SDK.10`)
+
+## Mit einem Klick bauen, starten, installieren
+
+Im Projektordner per Doppelklick:
+
+| Datei | Wirkung |
+|---|---|
+| `Start-Windows.cmd` | startet die App; baut sie vorher, falls `dist\Monitor-Maintainer.exe` fehlt |
+| `Build.cmd` | baut `dist\Monitor-Maintainer.exe` neu (eine eigenständige EXE, ~60 MB) |
+| `Install.cmd` | baut neu und installiert nach `%LOCALAPPDATA%\Programs\Monitor-Maintainer` mit Startmenü-Eintrag (ohne Adminrechte) |
+| `Uninstall.cmd` | entfernt EXE, Startmenü-Eintrag und Autostart; Profile bleiben erhalten |
+
+Dahinter stehen `build/publish.ps1` und `build/install.ps1`. Aus der Konsole z. B. `./build/publish.ps1 -Test` (erst alle Tests, dann bauen) oder `-FrameworkDependent` (kleine EXE, braucht die .NET 10 Desktop Runtime). Jeder CI-Lauf stellt die EXE zusätzlich als Artefakt `Monitor-Maintainer-exe` bereit.
 
 ## Diagnose und Hardware-Aufnahmen
 

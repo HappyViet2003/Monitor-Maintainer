@@ -65,6 +65,19 @@ public abstract class DisplayApiContract
     }
 
     [Fact]
+    public void Capture_returns_a_non_empty_snapshot_without_changing_anything()
+    {
+        RequireActiveDisplay();
+        var before = Config.QueryPaths(activeOnly: true);
+
+        var snapshot = Config.CaptureConfig();
+
+        snapshot.Format.ShouldNotBeNullOrWhiteSpace();
+        snapshot.Data.ShouldNotBeEmpty();
+        Config.QueryPaths(activeOnly: true).ShouldBe(before);
+    }
+
+    [Fact]
     public void Unknown_ids_return_null_instead_of_throwing()
     {
         var unknownAdapter = new AdapterId(0xDEAD, 0x7EAD);

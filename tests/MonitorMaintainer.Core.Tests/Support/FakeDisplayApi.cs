@@ -21,6 +21,17 @@ internal sealed class FakeDisplayApi : IDisplayConfigApi, IDisplayModeApi
 
     public Exception? QueryException { get; set; }
 
+    public Exception? RestoreException { get; set; }
+
+    public List<IReadOnlyList<PathSelection>> SetPathsCalls { get; } = [];
+
+    public List<IReadOnlyList<ModeChange>> ApplyModesCalls { get; } = [];
+
+    public int RestoreCalls { get; private set; }
+
+    /// <summary>Optional reaction to a mode commit; by default nothing changes (a driver that ignores everything).</summary>
+    public Action<IReadOnlyList<ModeChange>>? OnApplyModes { get; set; }
+
     public FakeDisplayApi AddMonitor(uint targetId, string name, bool active, uint sourceId, int x = 0, int width = 1920, int height = 1080, int hz = 60, bool available = true, int output = 10)
     {
         Paths.Add(new RawDisplayPath(Gpu, sourceId, Gpu, targetId, active, available, (uint)hz * 1000, 1000, output));
@@ -57,4 +68,23 @@ internal sealed class FakeDisplayApi : IDisplayConfigApi, IDisplayModeApi
 
     public IReadOnlyList<RawDisplayMode> GetSupportedModes(string gdiDeviceName) =>
         SupportedModes.TryGetValue(gdiDeviceName, out var modes) ? modes : [];
+
+    public RawDisplayConfig CaptureConfig() => new("fake", [1]);
+
+    public void RestoreConfig(RawDisplayConfig config)
+    {
+        RestoreCalls++;
+        if (RestoreException is not null)
+        {
+            throw RestoreException;
+        }
+    }
+
+    public void SetActivePaths(IReadOnlyList<PathSelection> paths) => SetPathsCalls.Add(paths);
+
+    public void ApplyModes(IReadOnlyList<ModeChange> changes)
+    {
+        ApplyModesCalls.Add(changes);
+        OnApplyModes?.Invoke(changes);
+    }
 }

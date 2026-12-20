@@ -10,6 +10,13 @@ internal static class CcdNative
     public const uint QdcAllPaths = 0x1;
     public const uint QdcOnlyActivePaths = 0x2;
     public const uint PathActive = 0x1;
+    public const uint ModeIdxInvalid = 0xFFFFFFFF;
+    public const uint SdcTopologySupplied = 0x10;
+    public const uint SdcUseSuppliedDisplayConfig = 0x20;
+    public const uint SdcApply = 0x80;
+    public const uint SdcSaveToDatabase = 0x200;
+    public const uint SdcAllowChanges = 0x400;
+    public const int ErrorInvalidParameter = 87;
     public const int ErrorSuccess = 0;
     public const int ErrorInsufficientBuffer = 122;
 
@@ -132,6 +139,14 @@ internal static class CcdNative
         ref uint numModeInfoArrayElements,
         [Out] ModeInfo[] modeInfoArray,
         IntPtr currentTopologyId);
+
+    [DllImport("user32.dll")]
+    public static extern int SetDisplayConfig(
+        uint numPathArrayElements,
+        [In] PathInfo[]? pathArray,
+        uint numModeInfoArrayElements,
+        [In] ModeInfo[]? modeInfoArray,
+        uint flags);
 
     [DllImport("user32.dll")]
     public static extern int DisplayConfigGetDeviceInfo(ref TargetDeviceName requestPacket);

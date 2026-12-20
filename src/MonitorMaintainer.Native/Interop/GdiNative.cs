@@ -8,6 +8,14 @@ namespace MonitorMaintainer.Native.Interop;
 internal static class GdiNative
 {
     public const int EnumCurrentSettings = -1;
+    public const int DispChangeSuccessful = 0;
+    public const uint DmPosition = 0x20;
+    public const uint DmPelsWidth = 0x80000;
+    public const uint DmPelsHeight = 0x100000;
+    public const uint DmDisplayFrequency = 0x400000;
+    public const uint CdsUpdateRegistry = 0x1;
+    public const uint CdsSetPrimary = 0x10;
+    public const uint CdsNoReset = 0x10000000;
 
     /// <summary>DEVMODEW, display variant of the union.</summary>
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
@@ -50,7 +58,14 @@ internal static class GdiNative
         public uint PanningHeight;
     }
 
-    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     public static extern bool EnumDisplaySettingsEx(string deviceName, int modeNum, ref DevMode devMode, uint flags);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    public static extern int ChangeDisplaySettingsEx(string deviceName, ref DevMode devMode, IntPtr hwnd, uint flags, IntPtr param);
+
+    /// <summary>Commits all changes made with CDS_NORESET.</summary>
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    public static extern int ChangeDisplaySettingsEx(string? deviceName, IntPtr devMode, IntPtr hwnd, uint flags, IntPtr param);
 }

@@ -8,9 +8,16 @@
                  Topmost="True" WindowStartupLocation="CenterScreen"
                  ExtendsContentIntoTitleBar="True" WindowBackdropType="Mica"
                  Icon="/Assets/app.ico">
-    <StackPanel>
-        <ui:TitleBar Title="Monitor Maintainer" ShowMinimize="False" ShowMaximize="False" ShowClose="False" />
-        <StackPanel Margin="24,4,24,24">
+    <!-- Footer row is Auto and the text row takes the rest: if Windows ever leaves the window too short,
+         the explanation is clipped, never the timer and the buttons. -->
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <ui:TitleBar Grid.Row="0" Title="Monitor Maintainer" ShowMinimize="False" ShowMaximize="False" ShowClose="False" />
+        <StackPanel Grid.Row="1" Margin="24,4,24,0">
             <ui:TextBlock x:Name="Heading" FontTypography="Subtitle" TextWrapping="Wrap" />
             <ui:TextBlock Margin="0,8,0,0" TextWrapping="Wrap"
                           Text="Ohne Bestätigung wird der vorherige Zustand automatisch wiederhergestellt." />
@@ -22,7 +29,9 @@
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
-            <ProgressBar x:Name="Progress" Height="4" Margin="0,16,0,0" Maximum="1" />
+        </StackPanel>
+        <StackPanel Grid.Row="2" Margin="24,16,24,24">
+            <ProgressBar x:Name="Progress" Height="4" Maximum="1" />
             <ui:TextBlock x:Name="Remaining" AutomationProperties.AutomationId="Remaining" FontTypography="Caption" Margin="0,6,0,0" />
             <Grid Margin="0,20,0,0">
                 <ui:TextBlock x:Name="HotkeyHint" FontTypography="Caption" VerticalAlignment="Center" Opacity="0.7" />
@@ -32,5 +41,5 @@
                 </StackPanel>
             </Grid>
         </StackPanel>
-    </StackPanel>
+    </Grid>
 </ui:FluentWindow>

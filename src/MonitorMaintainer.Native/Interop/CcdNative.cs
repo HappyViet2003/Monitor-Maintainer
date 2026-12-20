@@ -23,6 +23,11 @@ internal static class CcdNative
     public const uint DeviceInfoGetSourceName = 1;
     public const uint DeviceInfoGetTargetName = 2;
     public const uint DeviceInfoGetAdvancedColorInfo = 9;
+    public const uint DeviceInfoSetAdvancedColorState = 10;
+    public const uint DeviceInfoGetAdvancedColorInfo2 = 15;
+    public const uint DeviceInfoSetHdrState = 16;
+    public const uint DeviceInfoGetDpiScale = unchecked((uint)-3);
+    public const uint DeviceInfoSetDpiScale = unchecked((uint)-4);
 
     [StructLayout(LayoutKind.Sequential)]
     public struct Luid
@@ -128,6 +133,42 @@ internal static class CcdNative
         public uint BitsPerColorChannel;
     }
 
+    [StructLayout(LayoutKind.Sequential)]
+    public struct AdvancedColorInfo2
+    {
+        public DeviceInfoHeader Header;
+        public uint Value;
+        public uint ColorEncoding;
+        public uint BitsPerColorChannel;
+        public uint ActiveColorMode;
+    }
+
+    /// <summary>Used for SET_HDR_STATE (16) and the older SET_ADVANCED_COLOR_STATE (10); bit 0 switches it on.</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    public struct SetColorState
+    {
+        public DeviceInfoHeader Header;
+        public uint Value;
+    }
+
+    /// <summary>Undocumented DISPLAYCONFIG_SOURCE_DPI_SCALE_GET (-3).</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    public struct DpiScaleGet
+    {
+        public DeviceInfoHeader Header;
+        public int MinScaleRel;
+        public int CurScaleRel;
+        public int MaxScaleRel;
+    }
+
+    /// <summary>Undocumented DISPLAYCONFIG_SOURCE_DPI_SCALE_SET (-4).</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    public struct DpiScaleSet
+    {
+        public DeviceInfoHeader Header;
+        public int ScaleRel;
+    }
+
     [DllImport("user32.dll")]
     public static extern int GetDisplayConfigBufferSizes(uint flags, out uint numPathArrayElements, out uint numModeInfoArrayElements);
 
@@ -156,4 +197,16 @@ internal static class CcdNative
 
     [DllImport("user32.dll")]
     public static extern int DisplayConfigGetDeviceInfo(ref AdvancedColorInfo requestPacket);
+
+    [DllImport("user32.dll")]
+    public static extern int DisplayConfigGetDeviceInfo(ref AdvancedColorInfo2 requestPacket);
+
+    [DllImport("user32.dll")]
+    public static extern int DisplayConfigGetDeviceInfo(ref DpiScaleGet requestPacket);
+
+    [DllImport("user32.dll")]
+    public static extern int DisplayConfigSetDeviceInfo(ref SetColorState setPacket);
+
+    [DllImport("user32.dll")]
+    public static extern int DisplayConfigSetDeviceInfo(ref DpiScaleSet setPacket);
 }

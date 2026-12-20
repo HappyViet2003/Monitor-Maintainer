@@ -6,7 +6,7 @@ using MonitorMaintainer.Native.Interop;
 namespace MonitorMaintainer.Native.Displays;
 
 /// <summary>Real <see cref="IDisplayConfigApi"/> backed by the Windows CCD API.</summary>
-public sealed class CcdDisplayConfigApi : IDisplayConfigApi
+public sealed class CcdDisplayConfigApi : IDisplayConfigApi, IDisplayExtrasApi
 {
     public const string SnapshotFormat = "ccd-v1";
 
@@ -196,8 +196,22 @@ public sealed class CcdDisplayConfigApi : IDisplayConfigApi
             : null;
     }
 
+    /// <summary>HDR state; uses ADVANCED_COLOR_INFO_2 (Windows 11 24H2+) and falls back to the older info.</summary>
     public RawAdvancedColor? GetAdvancedColor(AdapterId adapter, uint targetId)
     {
+        var request2 = new CcdNative.AdvancedColorInfo2
+        {
+            Header = Header<CcdNative.AdvancedColorInfo2>(CcdNative.DeviceInfoGetAdvancedColorInfo2, adapter, targetId),
+        };
+
+        if (CcdNative.DisplayConfigGetDeviceInfo(ref request2) == CcdNative.ErrorSuccess)
+        {
+            return new RawAdvancedColor(
+                Supported: (request2.Value & 0x10) != 0,
+                Enabled: (request2.Value & 0x20) != 0,
+                BitsPerColorChannel: (int)request2.BitsPerColorChannel);
+        }
+
         var request = new CcdNative.AdvancedColorInfo
         {
             Header = Header<CcdNative.AdvancedColorInfo>(CcdNative.DeviceInfoGetAdvancedColorInfo, adapter, targetId),
@@ -212,6 +226,55 @@ public sealed class CcdDisplayConfigApi : IDisplayConfigApi
             Supported: (request.Value & 0x1) != 0,
             Enabled: (request.Value & 0x2) != 0,
             BitsPerColorChannel: (int)request.BitsPerColorChannel);
+    }
+
+    public void SetHdr(AdapterId adapter, uint targetId, bool enabled)
+    {
+        var request = new CcdNative.SetColorState
+        {
+            Header = Header<CcdNative.SetColorState>(CcdNative.DeviceInfoSetHdrState, adapter, targetId),
+            Value = enabled ? 1u : 0u,
+        };
+
+        var result = CcdNative.DisplayConfigSetDeviceInfo(ref request);
+        if (result != CcdNative.ErrorSuccess)
+        {
+            // Before Windows 11 24H2 only the advanced color state exists.
+            request.Header.Type = CcdNative.DeviceInfoSetAdvancedColorState;
+            result = CcdNative.DisplayConfigSetDeviceInfo(ref request);
+        }
+
+        if (result != CcdNative.ErrorSuccess)
+        {
+            throw new DisplayApiException("DisplayConfigSetDeviceInfo(HDR)", result);
+        }
+    }
+
+    public RawDpiScale? GetDpiScale(AdapterId adapter, uint sourceId)
+    {
+        var request = new CcdNative.DpiScaleGet
+        {
+            Header = Header<CcdNative.DpiScaleGet>(CcdNative.DeviceInfoGetDpiScale, adapter, sourceId),
+        };
+
+        return CcdNative.DisplayConfigGetDeviceInfo(ref request) == CcdNative.ErrorSuccess
+            ? new RawDpiScale(request.MinScaleRel, request.CurScaleRel, request.MaxScaleRel)
+            : null;
+    }
+
+    public void SetDpiScale(AdapterId adapter, uint sourceId, int relative)
+    {
+        var request = new CcdNative.DpiScaleSet
+        {
+            Header = Header<CcdNative.DpiScaleSet>(CcdNative.DeviceInfoSetDpiScale, adapter, sourceId),
+            ScaleRel = relative,
+        };
+
+        var result = CcdNative.DisplayConfigSetDeviceInfo(ref request);
+        if (result != CcdNative.ErrorSuccess)
+        {
+            throw new DisplayApiException("DisplayConfigSetDeviceInfo(Skalierung)", result);
+        }
     }
 
     private static CcdNative.DeviceInfoHeader Header<T>(uint type, AdapterId adapter, uint id) => new()

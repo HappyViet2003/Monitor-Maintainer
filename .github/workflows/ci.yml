@@ -70,3 +70,13 @@ jobs:
           name: e2e-results
           path: artifacts/e2e/
           if-no-files-found: ignore
+
+      - name: EXE bauen (wie Build.cmd)
+        shell: pwsh
+        run: ./build/publish.ps1
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Monitor-Maintainer-exe
+          path: dist/Monitor-Maintainer.exe
+          if-no-files-found: error

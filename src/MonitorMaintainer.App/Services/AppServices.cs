@@ -1,5 +1,6 @@
 using System.IO.Abstractions;
 using MonitorMaintainer.Core.Abstractions;
+using MonitorMaintainer.Core.Audio;
 using MonitorMaintainer.Core.Displays;
 using MonitorMaintainer.Core.Infrastructure;
 using MonitorMaintainer.Core.Profiles;
@@ -10,22 +11,32 @@ namespace MonitorMaintainer.App.Services;
 /// <summary>Composition root: creates every service of the tray app once.</summary>
 internal sealed class AppServices
 {
-    public AppServices(AppPaths paths, IDisplayConfigApi config, IDisplayModeApi modes, bool simulated)
+    public AppServices(AppPaths paths, IDisplayConfigApi config, IDisplayModeApi modes, IAudioEndpointApi audio, bool simulated)
     {
         Paths = paths;
         Config = config;
         Modes = modes;
+        Audio = audio;
         Simulated = simulated;
         var fileSystem = new FileSystem();
-        Steps = [];
+        SettingsStore = new SettingsStore(paths, fileSystem);
+        Settings = SettingsStore.Load();
+        Steps =
+        [
+            new AudioStep(audio, TimeProvider.System, () => TimeSpan.FromSeconds(Settings.AudioTimeoutSeconds)),
+        ];
         Safety = new SafetyStore(paths, fileSystem);
         Library = new ProfileLibrary(new ProfileStore(paths, fileSystem));
-        SettingsStore = new SettingsStore(paths, fileSystem);
         Applier = new ProfileApplier(config, modes, Steps, Safety);
         Autostart = simulated || Environment.ProcessPath is null ? null : new RegistryAutostart(Environment.ProcessPath);
     }
 
     public AppPaths Paths { get; }
+
+    public IAudioEndpointApi Audio { get; }
+
+    /// <summary>Current settings; replaced when the user saves new ones.</summary>
+    public AppSettings Settings { get; set; }
 
     public IDisplayConfigApi Config { get; }
 

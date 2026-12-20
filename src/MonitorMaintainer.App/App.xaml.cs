@@ -9,6 +9,7 @@ using MonitorMaintainer.Core.Abstractions;
 using MonitorMaintainer.Core.Diagnostics;
 using MonitorMaintainer.Core.Infrastructure;
 using MonitorMaintainer.Core.Profiles;
+using MonitorMaintainer.Native.Audio;
 using MonitorMaintainer.Native.Displays;
 using MonitorMaintainer.Native.Infrastructure;
 using MonitorMaintainer.Simulation;
@@ -28,12 +29,12 @@ public partial class App : Application
     {
         base.OnStartup(e);
         var options = CommandLineOptions.Parse(e.Args);
-        var (config, modes) = CreateDisplayApis(options);
+        var (config, modes, audio) = CreateApis(options);
 
         if (options.Mode != AppMode.Tray || !options.IsValid)
         {
             ParentConsole.TryAttach();
-            var exitCode = new CliCommands(config, modes, new FileSystem()).Run(options, Console.Out, Console.Error);
+            var exitCode = new CliCommands(config, modes, new FileSystem(), audio).Run(options, Console.Out, Console.Error);
             Shutdown(exitCode);
             return;
         }
@@ -50,7 +51,7 @@ public partial class App : Application
         AppLog.Info($"Start {typeof(App).Assembly.GetName().Version} {(options.Simulate ? "(Simulation)" : string.Empty)}");
         RegisterCrashHandlers();
 
-        _services = new AppServices(paths, config, modes, options.Simulate);
+        _services = new AppServices(paths, config, modes, audio, options.Simulate);
         _services.Library.Load();
         _tray = new TrayController();
         _hotkey = new HotkeyHost();
@@ -79,15 +80,15 @@ public partial class App : Application
         base.OnExit(e);
     }
 
-    private static (IDisplayConfigApi Config, IDisplayModeApi Modes) CreateDisplayApis(CommandLineOptions options)
+    private static (IDisplayConfigApi Config, IDisplayModeApi Modes, IAudioEndpointApi Audio) CreateApis(CommandLineOptions options)
     {
         if (options.Simulate)
         {
             var hardware = HardwareFixtures.CreateHardware(options.SimulationFixture ?? HardwareFixtures.Rtx2080AocLgTv);
-            return (hardware, hardware);
+            return (hardware, hardware, SimulatedAudio.ForFixture(hardware));
         }
 
-        return (new CcdDisplayConfigApi(), new GdiDisplayModeApi());
+        return (new CcdDisplayConfigApi(), new GdiDisplayModeApi(), new CoreAudioEndpointApi());
     }
 
     private async Task StartAsync(bool hidden)

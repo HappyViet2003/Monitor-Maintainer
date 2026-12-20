@@ -25,7 +25,6 @@ internal sealed class AppController : IProfileActions
         _services = services;
         _notifier = notifier;
         _registerHotkey = registerHotkey;
-        Settings = services.SettingsStore.Load();
     }
 
     public event EventHandler? BusyChanged;
@@ -40,7 +39,7 @@ internal sealed class AppController : IProfileActions
         }
     }
 
-    public AppSettings Settings { get; private set; }
+    public AppSettings Settings => _services.Settings;
 
     public bool AutostartAvailable => _services.Autostart is not null;
 
@@ -66,7 +65,7 @@ internal sealed class AppController : IProfileActions
 
     public string? SaveSettings(AppSettings settings)
     {
-        Settings = settings.Normalized();
+        _services.Settings = settings.Normalized();
         _services.SettingsStore.Save(Settings);
         return _registerHotkey(Settings.EmergencyHotkey);
     }
@@ -83,7 +82,7 @@ internal sealed class AppController : IProfileActions
         {
             await ApplyCoreAsync(profile);
         }
-        catch (Exception ex) when (ex is DisplayApiException or IOException or UnauthorizedAccessException or InvalidOperationException)
+        catch (Exception ex) when (ex is DisplayApiException or AudioApiException or IOException or UnauthorizedAccessException or InvalidOperationException)
         {
             AppLog.Error($"Profil \"{profile.Name}\" konnte nicht angewendet werden", ex);
             _notifier.Error($"„{profile.Name}“ nicht angewendet", ex.Message);

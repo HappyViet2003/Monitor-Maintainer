@@ -6,16 +6,20 @@
     Standard: eigenständige EXE (self-contained, win-x64), läuft ohne installiertes .NET.
     -FrameworkDependent  kleine EXE, braucht die .NET 10 Desktop Runtime.
     -Test                führt vorher build\test.ps1 aus (Tests + Coverage-Gate) und bricht bei Fehlern ab.
+    -Version 1.2.3       setzt die Versionsnummer der EXE (Standard: Version aus Directory.Build.props).
 
 .EXAMPLE
     ./build/publish.ps1
     ./build/publish.ps1 -Test
+    ./build/publish.ps1 -Version 0.2.0
 #>
 [CmdletBinding()]
 param(
     [switch]$FrameworkDependent,
     [switch]$Test,
-    [string]$Output
+    [string]$Output,
+    [ValidatePattern('^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$')]
+    [string]$Version
 )
 
 $ErrorActionPreference = 'Stop'
@@ -60,13 +64,14 @@ $publishArgs = @(
     '-nologo'
 )
 if (-not $FrameworkDependent) { $publishArgs += '-p:EnableCompressionInSingleFile=true' }
+if ($Version) { $publishArgs += "-p:Version=$Version" }
 
 & dotnet @publishArgs | Out-Host
 if ($LASTEXITCODE -ne 0) { throw "dotnet publish fehlgeschlagen (Exitcode $LASTEXITCODE)." }
 if (-not (Test-Path $target)) { throw "$exeName wurde nicht erzeugt." }
 
 $info = Get-Item $target
-$version = $info.VersionInfo.ProductVersion
+$productVersion = $info.VersionInfo.ProductVersion
 Write-Host ''
 Write-Host ("Fertig: {0}" -f $info.FullName)
-Write-Host ("Version {0}, {1:N1} MB" -f $version, ($info.Length / 1MB))
+Write-Host ("Version {0}, {1:N1} MB" -f $productVersion, ($info.Length / 1MB))

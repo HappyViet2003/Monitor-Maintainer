@@ -1,0 +1,159 @@
+name: Product CI
+
+# Neue Version veröffentlichen: Actions → "Product CI" → "Run workflow".
+# Läuft dieselben Tests wie die CI (inkl. 90-%-Coverage-Gate und E2E), baut die EXE, erhöht die Version
+# in Directory.Build.props, setzt den Tag und legt das GitHub-Release mit EXE und SHA256 an.
+# Installierte Apps finden das Release beim Start oder spätestens nach einer Stunde und bieten das Update an.
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: 'Welcher Teil der Version wird erhöht? patch: 0.1.0 → 0.1.1, minor: → 0.2.0, major: → 1.0.0'
+        type: choice
+        options: [patch, minor, major]
+        default: patch
+        required: true
+      notes:
+        description: 'Was ist neu? Mehrere Punkte mit ; trennen. Leer = automatisch aus den Commits.'
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: product
+  cancel-in-progress: false
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+  DOTNET_NOLOGO: '1'
+
+jobs:
+  ci:
+    name: Tests wie in der CI
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/ci.yml
+
+  release:
+    name: Version, EXE und Release
+    needs: ci
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      BUMP: ${{ inputs.bump }}
+      NOTES: ${{ inputs.notes }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Nächste Version bestimmen
+        id: version
+        shell: pwsh
+        run: |
+          $props = Get-Content Directory.Build.props -Raw
+          if ($props -notmatch '<Version>(\d+\.\d+\.\d+)</Version>') { throw 'Directory.Build.props enthält keine <Version>x.y.z</Version>.' }
+          $fromProps = [version]$Matches[1]
+
+          $latestTag = gh release view --repo $env:GITHUB_REPOSITORY --json tagName --jq .tagName 2>$null
+          if ($LASTEXITCODE -ne 0) { $latestTag = '' }
+          $global:LASTEXITCODE = 0
+          $fromRelease = if ($latestTag -match '^v(\d+\.\d+\.\d+)') { [version]$Matches[1] } else { [version]'0.0.0' }
+
+          $base = if ($fromRelease -gt $fromProps) { $fromRelease } else { $fromProps }
+          $next = switch ($env:BUMP) {
+            'major' { "$($base.Major + 1).0.0" }
+            'minor' { "$($base.Major).$($base.Minor + 1).0" }
+            default { "$($base.Major).$($base.Minor).$($base.Build + 1)" }
+          }
+          if (git tag --list "v$next") { throw "Der Tag v$next existiert schon." }
+
+          Write-Host "Letztes Release: $(if ($latestTag) { $latestTag } else { 'keins' }), Directory.Build.props: $fromProps, neu: v$next ($env:BUMP)"
+          "number=$next" | Add-Content $env:GITHUB_OUTPUT
+          "tag=v$next" | Add-Content $env:GITHUB_OUTPUT
+
+      - name: Release-Notizen
+        shell: pwsh
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          $items = @($env:NOTES -split '[;\r\n]+' | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+          if ($items.Count -gt 0) {
+            $lines = @('## Was ist neu', '') + ($items | ForEach-Object { "- $_" })
+            $lines -join "`n" | Set-Content release-notes.md -Encoding utf8NoBOM
+            ($items -join "`n") | Set-Content tag-message.txt -Encoding utf8NoBOM
+            Get-Content release-notes.md
+          } else {
+            "Monitor-Maintainer $env:TAG" | Set-Content tag-message.txt -Encoding utf8NoBOM
+            Write-Host 'Keine Notizen angegeben: GitHub erzeugt sie aus den Commits.'
+          }
+
+      - name: EXE bauen
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.version.outputs.number }}
+        run: ./build/publish.ps1 -Version $env:VERSION
+
+      - name: Selbsttest der fertigen EXE (Simulationsmodus)
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.version.outputs.number }}
+        run: |
+          $exe = Get-Item dist/Monitor-Maintainer.exe
+          if ($exe.VersionInfo.ProductVersion -notlike "$env:VERSION*") { throw "Die EXE hat Version $($exe.VersionInfo.ProductVersion) statt $env:VERSION." }
+          $p = Start-Process $exe.FullName -ArgumentList '--selftest', '--simulate' -Wait -PassThru -NoNewWindow -RedirectStandardOutput selftest.txt
+          Get-Content selftest.txt
+          if ($p.ExitCode -ne 0) { throw "Selbsttest fehlgeschlagen (Exitcode $($p.ExitCode))." }
+
+      - name: Prüfsumme
+        shell: pwsh
+        run: |
+          $hash = (Get-FileHash dist/Monitor-Maintainer.exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  Monitor-Maintainer.exe" | Set-Content dist/Monitor-Maintainer.exe.sha256 -Encoding ascii
+          Get-Content dist/Monitor-Maintainer.exe.sha256
+
+      - name: Version eintragen, committen und Tag pushen
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.version.outputs.number }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          function Invoke-Git { git @args; if ($LASTEXITCODE -ne 0) { throw "git $($args -join ' ') fehlgeschlagen (Exitcode $LASTEXITCODE)." } }
+
+          $raw = [IO.File]::ReadAllText('Directory.Build.props')
+          $raw = $raw -replace '<Version>[^<]+</Version>', "<Version>$env:VERSION</Version>"
+          [IO.File]::WriteAllText('Directory.Build.props', $raw, [Text.UTF8Encoding]::new($false))
+
+          Invoke-Git config user.name 'github-actions[bot]'
+          Invoke-Git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          Invoke-Git add Directory.Build.props
+          Invoke-Git commit -m "chore(release): $env:TAG"
+          Invoke-Git tag -a $env:TAG -F tag-message.txt
+          # Schlägt fehl, wenn main sich während des Laufs bewegt hat: dann Product CI einfach neu starten.
+          Invoke-Git push origin "HEAD:refs/heads/main" "refs/tags/$env:TAG"
+
+      - name: GitHub-Release anlegen
+        shell: pwsh
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          $releaseArgs = @($env:TAG, 'dist/Monitor-Maintainer.exe', 'dist/Monitor-Maintainer.exe.sha256',
+            '--repo', $env:GITHUB_REPOSITORY, '--title', "Monitor-Maintainer $env:TAG", '--latest', '--verify-tag')
+          if (Test-Path release-notes.md) { $releaseArgs += @('--notes-file', 'release-notes.md') } else { $releaseArgs += '--generate-notes' }
+          gh release create @releaseArgs
+          if ($LASTEXITCODE -ne 0) { throw "gh release create fehlgeschlagen (Exitcode $LASTEXITCODE)." }
+
+          $url = "https://github.com/$env:GITHUB_REPOSITORY/releases/tag/$env:TAG"
+          @(
+            "### Monitor-Maintainer $env:TAG veröffentlicht",
+            '',
+            "- Release: $url",
+            '- Installierte Apps bieten das Update beim nächsten Start oder spätestens nach einer Stunde an.'
+          ) | Add-Content $env:GITHUB_STEP_SUMMARY

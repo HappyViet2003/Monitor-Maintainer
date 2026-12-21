@@ -6,7 +6,7 @@
     Standard: eigenständige EXE (self-contained, win-x64), läuft ohne installiertes .NET.
     -FrameworkDependent  kleine EXE, braucht die .NET 10 Desktop Runtime.
     -Test                führt vorher build\test.ps1 aus (Tests + Coverage-Gate) und bricht bei Fehlern ab.
-    -Version 1.2.3       setzt die Versionsnummer der EXE (Standard: Version aus Directory.Build.props).
+    -Version 1.2.3       setzt die Versionsnummer der EXE (Standard: aus dem letzten Git-Tag vX.Y.Z, siehe MinVer).
 
 .EXAMPLE
     ./build/publish.ps1
@@ -64,7 +64,7 @@ $publishArgs = @(
     '-nologo'
 )
 if (-not $FrameworkDependent) { $publishArgs += '-p:EnableCompressionInSingleFile=true' }
-if ($Version) { $publishArgs += "-p:Version=$Version" }
+if ($Version) { $publishArgs += "-p:MinVerVersionOverride=$Version" }
 
 & dotnet @publishArgs | Out-Host
 if ($LASTEXITCODE -ne 0) { throw "dotnet publish fehlgeschlagen (Exitcode $LASTEXITCODE)." }

@@ -1,8 +1,9 @@
 name: Product CI
 
 # Neue Version veröffentlichen: Actions → "Product CI" → "Run workflow".
-# Läuft dieselben Tests wie die CI (inkl. 90-%-Coverage-Gate und E2E), baut die EXE, erhöht die Version
-# in Directory.Build.props, setzt den Tag und legt das GitHub-Release mit EXE und SHA256 an.
+# Läuft dieselben Tests wie die CI (inkl. 90-%-Coverage-Gate und E2E), baut die EXE mit der nächsten Version,
+# setzt den Tag auf den getesteten Commit und legt das GitHub-Release mit EXE und SHA256 an. Kein Commit:
+# Lokale Builds lesen die Version per MinVer aus dem letzten Tag.
 # Installierte Apps finden das Release beim Start oder spätestens nach einer Stunde und bieten das Update an.
 on:
   workflow_dispatch:
@@ -58,16 +59,9 @@ jobs:
         id: version
         shell: pwsh
         run: |
-          $props = Get-Content Directory.Build.props -Raw
-          if ($props -notmatch '<Version>(\d+\.\d+\.\d+)</Version>') { throw 'Directory.Build.props enthält keine <Version>x.y.z</Version>.' }
-          $fromProps = [version]$Matches[1]
-
-          $latestTag = gh release view --repo $env:GITHUB_REPOSITORY --json tagName --jq .tagName 2>$null
-          if ($LASTEXITCODE -ne 0) { $latestTag = '' }
-          $global:LASTEXITCODE = 0
-          $fromRelease = if ($latestTag -match '^v(\d+\.\d+\.\d+)') { [version]$Matches[1] } else { [version]'0.0.0' }
-
-          $base = if ($fromRelease -gt $fromProps) { $fromRelease } else { $fromProps }
+          # Höchster Tag vX.Y.Z im Repository (dieselbe Quelle, aus der MinVer beim Bauen die Version liest).
+          $versions = @(git tag --list 'v*' | Where-Object { $_ -match '^v\d+\.\d+\.\d+$' } | ForEach-Object { [version]$_.Substring(1) })
+          $base = if ($versions.Count -gt 0) { ($versions | Sort-Object -Descending)[0] } else { [version]'0.0.0' }
           $next = switch ($env:BUMP) {
             'major' { "$($base.Major + 1).0.0" }
             'minor' { "$($base.Major).$($base.Minor + 1).0" }
@@ -75,7 +69,7 @@ jobs:
           }
           if (git tag --list "v$next") { throw "Der Tag v$next existiert schon." }
 
-          Write-Host "Letztes Release: $(if ($latestTag) { $latestTag } else { 'keins' }), Directory.Build.props: $fromProps, neu: v$next ($env:BUMP)"
+          Write-Host "Letzte Version: v$base, neu: v$next ($env:BUMP)"
           "number=$next" | Add-Content $env:GITHUB_OUTPUT
           "tag=v$next" | Add-Content $env:GITHUB_OUTPUT
 
@@ -119,25 +113,17 @@ jobs:
           "$hash  Monitor-Maintainer.exe" | Set-Content dist/Monitor-Maintainer.exe.sha256 -Encoding ascii
           Get-Content dist/Monitor-Maintainer.exe.sha256
 
-      - name: Version eintragen, committen und Tag pushen
+      - name: Tag auf den getesteten Commit setzen
         shell: pwsh
         env:
-          VERSION: ${{ steps.version.outputs.number }}
           TAG: ${{ steps.version.outputs.tag }}
         run: |
           function Invoke-Git { git @args; if ($LASTEXITCODE -ne 0) { throw "git $($args -join ' ') fehlgeschlagen (Exitcode $LASTEXITCODE)." } }
 
-          $raw = [IO.File]::ReadAllText('Directory.Build.props')
-          $raw = $raw -replace '<Version>[^<]+</Version>', "<Version>$env:VERSION</Version>"
-          [IO.File]::WriteAllText('Directory.Build.props', $raw, [Text.UTF8Encoding]::new($false))
-
           Invoke-Git config user.name 'github-actions[bot]'
           Invoke-Git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          Invoke-Git add Directory.Build.props
-          Invoke-Git commit -m "chore(release): $env:TAG"
           Invoke-Git tag -a $env:TAG -F tag-message.txt
-          # Schlägt fehl, wenn main sich während des Laufs bewegt hat: dann Product CI einfach neu starten.
-          Invoke-Git push origin "HEAD:refs/heads/main" "refs/tags/$env:TAG"
+          Invoke-Git push origin "refs/tags/$env:TAG"
 
       - name: GitHub-Release anlegen
         shell: pwsh

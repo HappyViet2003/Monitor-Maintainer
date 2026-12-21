@@ -15,6 +15,17 @@
     <Company>HappyViet2003</Company>
     <Authors>HappyViet2003</Authors>
     <Copyright>© 2026 HappyViet2003 · MIT-Lizenz</Copyright>
-    <Version>0.1.1</Version>
+    <!-- Die Version kommt aus dem letzten Git-Tag vX.Y.Z (MinVer), Product CI setzt nur den Tag.
+         Nach dem Tag v0.1.1 baut ein späterer Commit z. B. 0.1.2-alpha.0.3. -->
+    <MinVerTagPrefix>v</MinVerTagPrefix>
   </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="MinVer" PrivateAssets="all" />
+  </ItemGroup>
+  <!-- MinVer setzt AssemblyVersion sonst nur auf Major.0.0.0; App und Updater lesen aber die volle Version. -->
+  <Target Name="FullAssemblyVersion" AfterTargets="MinVer">
+    <PropertyGroup>
+      <AssemblyVersion>$(MinVerMajor).$(MinVerMinor).$(MinVerPatch).0</AssemblyVersion>
+    </PropertyGroup>
+  </Target>
 </Project>

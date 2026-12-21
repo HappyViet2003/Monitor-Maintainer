@@ -110,7 +110,9 @@ Auf GitHub unter **Actions → Product CI → Run workflow**:
 
 Aus der Konsole geht dasselbe mit `gh workflow run product.yml -f bump=patch -f notes="Neu: …; Behoben: …"`.
 
-Der Workflow `.github/workflows/product.yml` ruft zuerst die komplette CI auf (Tests mit Coverage-Gate, E2E). Danach bestimmt er die nächste Version aus dem letzten Release und `Directory.Build.props`, baut die EXE und prüft sie mit dem Selbsttest im Simulationsmodus. Erst dann schreibt er die Version in `Directory.Build.props`, committet `chore(release): vX.Y.Z` auf `main`, setzt den Tag und legt das GitHub-Release mit `Monitor-Maintainer.exe` und der SHA256-Prüfsumme an. Bewegt sich `main` während des Laufs, schlägt der Push fehl. Dann den Workflow einfach neu starten. Lokal setzt `./build/publish.ps1 -Version 0.2.0` dieselbe Versionsnummer.
+Der Workflow `.github/workflows/product.yml` ruft zuerst die komplette CI auf (Tests mit Coverage-Gate, E2E). Danach bestimmt er die nächste Version aus dem höchsten Tag `vX.Y.Z`, baut die EXE und prüft sie mit dem Selbsttest im Simulationsmodus. Erst dann setzt er den Tag auf den getesteten Commit und legt das GitHub-Release mit `Monitor-Maintainer.exe` und der SHA256-Prüfsumme an. Einen Commit macht er nicht.
+
+Die Versionsnummer steht nirgends im Code: [MinVer](https://github.com/adamralph/minver) liest sie beim Bauen aus dem letzten Tag. Ein Build genau auf `v0.1.1` heißt `0.1.1`, ein lokaler Build drei Commits später `0.1.2-alpha.0.3`. So gilt ein lokaler Stand nie als älter als das letzte Release, und der Updater bietet ihm kein Update an. Lokal setzt `./build/publish.ps1 -Version 0.2.0` eine feste Nummer.
 
 ### Hinweis zu Smart App Control
 

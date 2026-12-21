@@ -348,5 +348,51 @@ public class MainWindowViewModelCommandTests
         item.IsActive.ShouldBeTrue();
         item.Summary.ShouldBe("Q27G2SG4 + LG TV SSCR2 · Lautsprecher");
         item.Details.Count.ShouldBe(3);
+        item.Audio.ShouldBe("Lautsprecher");
+        item.Displays.Select(d => d.Name).ShouldBe(["Q27G2SG4", "LG TV SSCR2"]);
+        item.CopyText.ShouldBe(string.Join(Environment.NewLine, ["Monitore", .. item.Details]));
+        new ProfileItemViewModel(Current("x") with { Audio = null }, isActive: false).Audio.ShouldBe("unverändert");
+        Should.Throw<ArgumentNullException>(() => new ProfileItemViewModel(null!, isActive: false));
+    }
+
+    [Fact]
+    public void Profile_items_place_their_monitors_in_the_layout_preview()
+    {
+        var item = new ProfileItemViewModel(Current("Monitore"), isActive: false);
+
+        // 6400 x 2160 desktop into 540 x 170 with 10 px margin: the height limits (150 / 2160).
+        const double scale = 150d / 2160;
+        var (aoc, tv) = (item.Displays[0], item.Displays[1]);
+        aoc.CanvasLeft.ShouldBe(10, 1e-9);
+        aoc.CanvasTop.ShouldBe(10, 1e-9);
+        aoc.CanvasWidth.ShouldBe(2560 * scale, 1e-9);
+        aoc.CanvasHeight.ShouldBe(1440 * scale, 1e-9);
+        tv.CanvasLeft.ShouldBe(10 + (2560 * scale), 1e-9);
+        tv.CanvasWidth.ShouldBe(3840 * scale, 1e-9);
+        (tv.CanvasLeft + tv.CanvasWidth).ShouldBeLessThanOrEqualTo(ProfileItemViewModel.PreviewWidth);
+    }
+
+    [Fact]
+    public void Copy_puts_the_selected_profile_on_the_clipboard()
+    {
+        var vm = Create("TV");
+        _dialogs.CopyText(Arg.Any<string>()).Returns(true, false);
+
+        vm.CopyDetailsCommand.Execute(null);
+        _dialogs.Received(1).CopyText(vm.Profiles[0].CopyText);
+        vm.Status.ShouldBe("„TV“ in die Zwischenablage kopiert.");
+
+        vm.CopyDetailsCommand.Execute(null);
+        vm.Status.ShouldStartWith("Die Zwischenablage ist gerade belegt");
+    }
+
+    [Fact]
+    public void Copy_without_selection_does_nothing()
+    {
+        var vm = Create();
+
+        vm.CopyDetailsCommand.Execute(null);
+
+        _dialogs.DidNotReceiveWithAnyArgs().CopyText(default!);
     }
 }

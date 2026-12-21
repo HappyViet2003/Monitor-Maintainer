@@ -36,6 +36,9 @@ public interface IAppDialogs
 
     void ShowError(string title, string message);
 
+    /// <summary>Puts text on the clipboard; returns <c>false</c> when another program holds it.</summary>
+    bool CopyText(string text);
+
     /// <summary>Opens the profile editor; returns the saved profile or <c>null</c> when cancelled.</summary>
     Profile? EditProfile(Profile start, bool isNew, IReadOnlyCollection<string> otherProfileNames);
 }

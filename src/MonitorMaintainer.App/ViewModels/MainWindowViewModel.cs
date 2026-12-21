@@ -221,6 +221,17 @@ public sealed partial class MainWindowViewModel : ObservableObject
     }
 
     [RelayCommand]
+    private void CopyDetails()
+    {
+        if (SelectedProfile is { } item)
+        {
+            Status = _dialogs.CopyText(item.CopyText)
+                ? $"„{item.Name}“ in die Zwischenablage kopiert."
+                : "Die Zwischenablage ist gerade belegt. Bitte noch einmal versuchen.";
+        }
+    }
+
+    [RelayCommand]
     private void MoveUp() => Move(-1);
 
     [RelayCommand]

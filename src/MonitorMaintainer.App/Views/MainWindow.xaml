@@ -77,18 +77,106 @@
                             <ui:Button Margin="0,0,8,8" Icon="{ui:SymbolIcon Edit24}" Content="Bearbeiten…" AutomationProperties.AutomationId="EditButton" Command="{Binding EditCommand}" />
                             <ui:Button Margin="0,0,8,8" Icon="{ui:SymbolIcon ArrowSync24}" Content="Mit aktuellem Zustand überschreiben" Command="{Binding UpdateFromCurrentCommand}" />
                             <ui:Button Margin="0,0,8,8" Icon="{ui:SymbolIcon Rename24}" Content="Umbenennen" Command="{Binding RenameCommand}" />
+                            <ui:Button Margin="0,0,8,8" Icon="{ui:SymbolIcon Copy24}" Content="Kopieren" AutomationProperties.AutomationId="CopyButton"
+                                       ToolTip="Alle Werte des Profils als Text in die Zwischenablage" Command="{Binding CopyDetailsCommand}" />
                             <ui:Button Margin="0,0,8,8" Icon="{ui:SymbolIcon ArrowUp24}" ToolTip="Nach oben" Command="{Binding MoveUpCommand}" />
                             <ui:Button Margin="0,0,8,8" Icon="{ui:SymbolIcon ArrowDown24}" ToolTip="Nach unten" Command="{Binding MoveDownCommand}" />
                             <ui:Button Margin="0,0,8,8" Appearance="Danger" Icon="{ui:SymbolIcon Delete24}" Content="Löschen" Command="{Binding DeleteCommand}" />
                         </WrapPanel>
-                        <ui:Card Margin="0,4,0,0">
-                            <ItemsControl ItemsSource="{Binding SelectedProfile.Details}">
+                        <ui:TextBlock Margin="0,8,0,6" FontTypography="BodyStrong" Text="Anordnung" />
+                        <Border Width="540" Height="170" HorizontalAlignment="Left" CornerRadius="6" BorderThickness="1"
+                                AutomationProperties.AutomationId="LayoutPreview"
+                                Background="{DynamicResource ControlFillColorSecondaryBrush}"
+                                BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}">
+                            <ItemsControl ItemsSource="{Binding SelectedProfile.Displays}" Focusable="False">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <Canvas ClipToBounds="True" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemContainerStyle>
+                                    <Style TargetType="ContentPresenter">
+                                        <Setter Property="Canvas.Left" Value="{Binding CanvasLeft}" />
+                                        <Setter Property="Canvas.Top" Value="{Binding CanvasTop}" />
+                                    </Style>
+                                </ItemsControl.ItemContainerStyle>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <TextBlock Margin="0,3" TextWrapping="Wrap" Text="{Binding}" />
+                                        <Border Width="{Binding CanvasWidth}" Height="{Binding CanvasHeight}" CornerRadius="4" BorderThickness="2" Padding="6,4"
+                                                Background="{DynamicResource SystemAccentColorSecondaryBrush}"
+                                                BorderBrush="{DynamicResource SystemAccentColorPrimaryBrush}">
+                                            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                                                <TextBlock Foreground="White" FontWeight="SemiBold" TextAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding Name}" />
+                                                <TextBlock Foreground="White" FontSize="11" TextAlignment="Center" Text="{Binding Resolution}" />
+                                                <TextBlock Foreground="White" FontSize="11" TextAlignment="Center" Text="★ Hauptbildschirm"
+                                                           Visibility="{Binding IsPrimary, Converter={StaticResource BoolToVisibility}}" />
+                                            </StackPanel>
+                                        </Border>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
+                        </Border>
+
+                        <ui:TextBlock Margin="0,16,0,6" FontTypography="BodyStrong" Text="Bildschirme" />
+                        <ItemsControl ItemsSource="{Binding SelectedProfile.Displays}" Focusable="False" AutomationProperties.AutomationId="ProfileDisplays">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <ui:Card Margin="0,0,0,8" Padding="14,10">
+                                        <StackPanel>
+                                            <DockPanel>
+                                                <Border DockPanel.Dock="Right" CornerRadius="4" Padding="8,2" VerticalAlignment="Center"
+                                                        Background="{DynamicResource SystemAccentColorSecondaryBrush}"
+                                                        Visibility="{Binding IsPrimary, Converter={StaticResource BoolToVisibility}}">
+                                                    <TextBlock Foreground="White" FontSize="12" Text="★ Hauptbildschirm" />
+                                                </Border>
+                                                <ui:SymbolIcon Symbol="Desktop24" FontSize="18" VerticalAlignment="Center" />
+                                                <TextBox Margin="6,0,8,0" VerticalAlignment="Center" FontWeight="SemiBold" Style="{StaticResource SelectableValue}"
+                                                         Text="{Binding Name, Mode=OneWay}" />
+                                            </DockPanel>
+                                            <Grid Margin="0,10,0,0">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="12" />
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="12" />
+                                                    <ColumnDefinition Width="*" />
+                                                </Grid.ColumnDefinitions>
+                                                <Grid.RowDefinitions>
+                                                    <RowDefinition Height="Auto" />
+                                                    <RowDefinition Height="Auto" />
+                                                    <RowDefinition Height="Auto" />
+                                                    <RowDefinition Height="Auto" />
+                                                </Grid.RowDefinitions>
+                                                <TextBlock Grid.Row="0" Grid.Column="0" Style="{StaticResource ValueLabel}" Text="Auflösung" />
+                                                <TextBox Grid.Row="1" Grid.Column="0" Style="{StaticResource SelectableValue}" Text="{Binding Resolution, Mode=OneWay}" />
+                                                <TextBlock Grid.Row="0" Grid.Column="2" Style="{StaticResource ValueLabel}" Text="Bildwiederholrate" />
+                                                <TextBox Grid.Row="1" Grid.Column="2" Style="{StaticResource SelectableValue}" Text="{Binding Refresh, Mode=OneWay}" />
+                                                <TextBlock Grid.Row="0" Grid.Column="4" Style="{StaticResource ValueLabel}" Text="Skalierung" />
+                                                <TextBox Grid.Row="1" Grid.Column="4" Style="{StaticResource SelectableValue}" Text="{Binding Scale, Mode=OneWay}" />
+
+                                                <TextBlock Grid.Row="2" Grid.Column="0" Margin="0,10,0,2" Style="{StaticResource ValueLabel}" Text="HDR" />
+                                                <TextBox Grid.Row="3" Grid.Column="0" Style="{StaticResource SelectableValue}" Text="{Binding Hdr, Mode=OneWay}" />
+                                                <TextBlock Grid.Row="2" Grid.Column="2" Margin="0,10,0,2" Style="{StaticResource ValueLabel}" Text="NVIDIA-Farbe" />
+                                                <TextBox Grid.Row="3" Grid.Column="2" Style="{StaticResource SelectableValue}" Text="{Binding Color, Mode=OneWay}" />
+                                                <TextBlock Grid.Row="2" Grid.Column="4" Margin="0,10,0,2" Style="{StaticResource ValueLabel}" Text="Position" />
+                                                <TextBox Grid.Row="3" Grid.Column="4" Style="{StaticResource SelectableValue}" Text="{Binding Position, Mode=OneWay}" />
+                                            </Grid>
+                                        </StackPanel>
+                                    </ui:Card>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock Margin="0,0,0,8" FontSize="12" Opacity="0.7" TextWrapping="Wrap"
+                                   Text="Alle anderen Bildschirme sind in diesem Profil aus. „unverändert“ heißt, das Profil fasst diesen Wert nicht an." />
+
+                        <ui:Card Padding="14,10">
+                            <DockPanel>
+                                <ui:SymbolIcon Symbol="Speaker224" FontSize="18" VerticalAlignment="Center" />
+                                <StackPanel Margin="8,0,0,0">
+                                    <TextBlock Style="{StaticResource ValueLabel}" Text="Sound-Ausgang" />
+                                    <TextBox Style="{StaticResource SelectableValue}" Text="{Binding SelectedProfile.Audio, Mode=OneWay}" />
+                                </StackPanel>
+                            </DockPanel>
                         </ui:Card>
                     </StackPanel>
 

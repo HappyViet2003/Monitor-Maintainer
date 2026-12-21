@@ -13,6 +13,33 @@
             <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
             <services:InverseBooleanConverter x:Key="InverseBool" />
             <services:NotNullConverter x:Key="NotNull" />
+
+            <!-- Read-only text that can be selected and copied with Ctrl+C. Bind Text with Mode=OneWay. -->
+            <Style x:Key="SelectableValue" TargetType="TextBox">
+                <Setter Property="IsReadOnly" Value="True" />
+                <Setter Property="IsReadOnlyCaretVisible" Value="False" />
+                <Setter Property="TextWrapping" Value="Wrap" />
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="BorderThickness" Value="0" />
+                <Setter Property="Padding" Value="0" />
+                <!-- The text view keeps 2 px on the left; pull it back so values line up with their labels. -->
+                <Setter Property="Margin" Value="-2,0,0,0" />
+                <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+                <Setter Property="SelectionBrush" Value="{DynamicResource SystemAccentColorPrimaryBrush}" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <!-- AdornerDecorator instead of a ScrollViewer, so the mouse wheel still scrolls the page. -->
+                        <ControlTemplate TargetType="TextBox">
+                            <AdornerDecorator x:Name="PART_ContentHost" />
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+            <Style x:Key="ValueLabel" TargetType="TextBlock">
+                <Setter Property="Opacity" Value="0.7" />
+                <Setter Property="FontSize" Value="12" />
+                <Setter Property="Margin" Value="0,0,0,2" />
+            </Style>
         </ResourceDictionary>
     </Application.Resources>
 </Application>

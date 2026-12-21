@@ -14,6 +14,20 @@ internal sealed class AppDialogs(AppServices services, AppController controller)
 
     public void ShowError(string title, string message) => PromptDialog.Inform(title, message);
 
+    public bool CopyText(string text)
+    {
+        try
+        {
+            Clipboard.SetText(text);
+            return true;
+        }
+        catch (System.Runtime.InteropServices.ExternalException ex)
+        {
+            AppLog.Error("Zwischenablage nicht verfügbar", ex);
+            return false;
+        }
+    }
+
     public Profile? EditProfile(Profile start, bool isNew, IReadOnlyCollection<string> otherProfileNames)
     {
         IReadOnlyList<AudioEndpoint> audio;

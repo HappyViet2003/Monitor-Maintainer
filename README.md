@@ -4,7 +4,7 @@
 
 Eine Windows-Tray-App, mit der du **Bildschirm- und Sound-Profile** anlegst und per **einem Klick** zwischen ihnen wechselst, z. B. von „zwei Monitore" zu „nur Fernseher".
 
-> Status: Alle Funktionen sind eingebaut (Tray, Editor, Countdown, Notfall-Hotkey, Autostart, HDR, Skalierung, NVIDIA-Farbe, Sound). Alle Testebenen sind abgedeckt, das 90-%-Coverage-Gate (Zeilen und Branches) ist in der CI aktiv. Der Fortschritt ist an den Checkpoint-Tags `cp-01` … `cp-09` ablesbar.
+> Status: Alle Funktionen sind eingebaut (Tray, Editor, Countdown, Notfall-Hotkey, Autostart, HDR, Skalierung, NVIDIA-Farbe, Sound, Bildschirm anlassen). Alle Testebenen sind abgedeckt, das 90-%-Coverage-Gate (Zeilen und Branches) ist in der CI aktiv. Der Fortschritt ist an den Checkpoint-Tags `cp-01` … `cp-09` ablesbar.
 
 ## Was ein Profil festlegt
 
@@ -45,6 +45,9 @@ Dahinter stehen `build/publish.ps1` und `build/install.ps1`. Aus der Konsole z. 
    - *Neues Profil zusammenstellen…*: der Editor. Hier schaltest du Bildschirme an oder aus, wählst Auflösung, Hz, Skalierung, HDR und NVIDIA-Farbe, verschiebst die Bildschirme in der Anordnung und wählst den Sound-Ausgang. Ein ausgeschalteter TV und sein Sound-Gerät lassen sich auch wählen, ohne vorher umzuschalten. „Testen“ wendet das Profil probeweise an.
 3. **Umschalten.** Linksklick auf das Tray-Symbol zeigt die Profile als Kacheln, ein Klick wechselt. Alternativ über den Rechtsklick oder „Anwenden“ im Fenster.
 4. **Bestätigen.** Der Countdown fragt „behalten?“. Ohne Klick auf *Behalten* (oder mit `Esc`) stellt die App nach 15 Sekunden alles wieder her.
+5. **Profil ansehen.** Im Fenster zeigt ein Profil seine Anordnung als Kacheln und pro Bildschirm eine Karte mit Auflösung, Hz, Skalierung, HDR, NVIDIA-Farbe und Position, wie im Editor. Jeder Wert lässt sich markieren und mit `Strg+C` kopieren, „Kopieren“ legt das ganze Profil als Text in die Zwischenablage.
+
+**Bildschirm anlassen:** Im Rechtsklick-Menü des Tray-Symbols hält „Bildschirm anlassen“ Bildschirm und PC für 30 Minuten, 1, 2 oder 4 Stunden oder unbegrenzt wach, ähnlich wie Amphetamine unter macOS. Die laufende Wahl ist abgehakt, der Tooltip zeigt, bis wann. „Aus“ beendet es vorzeitig, mit `Win+L` sperren geht weiterhin. Die Wahl gilt bis zum Beenden der App und wird nicht gespeichert. `powercfg /requests` (als Administrator) listet sie als „Monitor Maintainer: Bildschirm anlassen“.
 
 **Notfall:** `Strg+Alt+Umschalt+R` stellt jederzeit die zuletzt bestätigte Konfiguration wieder her (der Hotkey ist in den Einstellungen änderbar). Bleibt der Bildschirm trotzdem schwarz, ist `Win+P` der letzte Ausweg: Windows öffnet dann sein eigenes Projektionsmenü. Mit erneutem `Win+P` wechselst du blind die Einträge („Nur PC-Bildschirm“, „Duplizieren“, „Erweitern“, „Nur zweiter Bildschirm“), `Enter` bestätigt. Das funktioniert auch, wenn die App gar nicht läuft.
 
@@ -127,4 +130,4 @@ build/test.ps1                    Tests + Coverage-Gate
 
 ## Lizenz
 
-[MIT](LICENSE)
+© 2026 HappyViet2003. Veröffentlicht unter der [MIT-Lizenz](LICENSE).

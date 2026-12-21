@@ -30,6 +30,26 @@ public class MainWindowViewModelTests
     }
 
     [Fact]
+    public void Shows_version_and_copyright_holder()
+    {
+        var vm = new MainWindowViewModel(Paths, _library, _actions, _dialogs);
+
+        vm.About.ShouldStartWith("Version ");
+        vm.About.ShouldEndWith(" · © 2026 HappyViet2003 · MIT-Lizenz");
+    }
+
+    [Fact]
+    public void About_without_copyright_shows_only_the_version()
+    {
+        var bare = System.Reflection.Emit.AssemblyBuilder.DefineDynamicAssembly(
+            new System.Reflection.AssemblyName("Bare") { Version = new Version(1, 2, 3, 4) },
+            System.Reflection.Emit.AssemblyBuilderAccess.Run);
+
+        MainWindowViewModel.DescribeAbout(bare).ShouldBe("Version 1.2.3");
+        Should.Throw<ArgumentNullException>(() => MainWindowViewModel.DescribeAbout(null!));
+    }
+
+    [Fact]
     public void Lists_profiles_and_marks_the_active_one()
     {
         var tv = new Profile { Name = "TV" };

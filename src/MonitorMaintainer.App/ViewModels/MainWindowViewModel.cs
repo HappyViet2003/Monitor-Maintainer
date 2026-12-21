@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
+using System.Reflection;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MonitorMaintainer.App.Services;
@@ -41,6 +42,9 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     public string DataDirectory { get; }
 
+    /// <summary>Version and copyright of the app, e.g. "Version 0.1.0 · © 2026 HappyViet2003 · MIT-Lizenz".</summary>
+    public string About { get; } = DescribeAbout(typeof(MainWindowViewModel).Assembly);
+
     public ObservableCollection<ProfileItemViewModel> Profiles { get; } = [];
 
     public bool HasProfiles => Profiles.Count > 0;
@@ -79,6 +83,15 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     [ObservableProperty]
     private string? _settingsMessage;
+
+    /// <summary>Version (from the build, see publish.ps1 -Version) and the copyright set in Directory.Build.props.</summary>
+    public static string DescribeAbout(Assembly assembly)
+    {
+        ArgumentNullException.ThrowIfNull(assembly);
+        var version = assembly.GetName().Version is { } v ? v.ToString(3) : "?";
+        var copyright = assembly.GetCustomAttribute<AssemblyCopyrightAttribute>()?.Copyright;
+        return string.IsNullOrWhiteSpace(copyright) ? $"Version {version}" : $"Version {version} · {copyright}";
+    }
 
     /// <summary>Reloads the list and marks the active profile.</summary>
     [RelayCommand]

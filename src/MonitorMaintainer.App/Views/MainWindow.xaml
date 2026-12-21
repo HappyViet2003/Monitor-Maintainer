@@ -217,9 +217,13 @@
             </ScrollViewer>
         </Grid>
 
-        <DockPanel Grid.Row="2" Margin="24,0,24,12">
-            <TextBlock DockPanel.Dock="Right" FontSize="12" Opacity="0.6" Text="{Binding DataDirectory, StringFormat=Daten: {0}}" />
-            <TextBlock AutomationProperties.AutomationId="StatusText" FontSize="12" Text="{Binding Status}" />
-        </DockPanel>
+        <StackPanel Grid.Row="2" Margin="24,0,24,12">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Right" FontSize="12" Opacity="0.6" Text="{Binding DataDirectory, StringFormat=Daten: {0}}" />
+                <TextBlock AutomationProperties.AutomationId="StatusText" FontSize="12" Text="{Binding Status}" />
+            </DockPanel>
+            <TextBlock Margin="0,4,0,0" HorizontalAlignment="Right" FontSize="11" Opacity="0.5"
+                       AutomationProperties.AutomationId="AboutText" Text="{Binding About}" />
+        </StackPanel>
     </Grid>
 </ui:FluentWindow>

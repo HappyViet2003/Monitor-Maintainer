@@ -12,8 +12,9 @@
     <Deterministic>true</Deterministic>
     <SatelliteResourceLanguages>de;en</SatelliteResourceLanguages>
     <Product>Monitor Maintainer</Product>
-    <Authors>Monitor-Maintainer contributors</Authors>
-    <Copyright>MIT License</Copyright>
+    <Company>HappyViet2003</Company>
+    <Authors>HappyViet2003</Authors>
+    <Copyright>© 2026 HappyViet2003 · MIT-Lizenz</Copyright>
     <Version>0.1.0</Version>
   </PropertyGroup>
 </Project>

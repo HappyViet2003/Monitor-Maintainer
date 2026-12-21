@@ -15,6 +15,20 @@ public class SimulatedExtrasTests
     private string Gdi(string name) => _sim.Monitor(name).GdiDeviceName!;
 
     [Fact]
+    public void Keep_awake_remembers_the_request_and_can_fail()
+    {
+        var keepAwake = new SimulatedKeepAwake();
+        keepAwake.IsSet.ShouldBeFalse();
+
+        keepAwake.Set(true);
+        keepAwake.IsSet.ShouldBeTrue();
+
+        keepAwake.SetError = "verweigert";
+        Should.Throw<InvalidOperationException>(() => keepAwake.Set(false)).Message.ShouldBe("verweigert");
+        keepAwake.IsSet.ShouldBeTrue();
+    }
+
+    [Fact]
     public void Audio_ties_hdmi_sound_to_active_monitors()
     {
         var audio = SimulatedAudio.ForFixture(_sim.Hardware);

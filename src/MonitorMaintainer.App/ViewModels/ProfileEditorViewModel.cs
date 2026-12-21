@@ -23,6 +23,7 @@ public sealed partial class ProfileEditorViewModel : ObservableObject
     public const double CanvasHeight = 230;
     private const double CanvasMargin = 12;
     private const double SnapCanvasPixels = 18;
+    private const double MaxCanvasScale = 0.08;
 
     private readonly ProfileEditorContext _context;
     private double _scale = 0.05;
@@ -143,12 +144,10 @@ public sealed partial class ProfileEditorViewModel : ObservableObject
             return;
         }
 
-        _originX = enabled.Min(m => m.X);
-        _originY = enabled.Min(m => m.Y);
-        var width = Math.Max(1, enabled.Max(m => m.X + m.Width) - _originX);
-        var height = Math.Max(1, enabled.Max(m => m.Y + m.Height) - _originY);
-        _scale = Math.Min((CanvasWidth - (2 * CanvasMargin)) / width, (CanvasHeight - (2 * CanvasMargin)) / height);
-        _scale = Math.Min(_scale, 0.08);
+        var fit = ProfileLayout.Fit([.. enabled.Select(m => m.Rect)], CanvasWidth, CanvasHeight, CanvasMargin, MaxCanvasScale);
+        _scale = fit.Scale;
+        _originX = fit.OriginX;
+        _originY = fit.OriginY;
         foreach (var monitor in enabled)
         {
             monitor.CanvasLeft = CanvasMargin + ((monitor.X - _originX) * _scale);

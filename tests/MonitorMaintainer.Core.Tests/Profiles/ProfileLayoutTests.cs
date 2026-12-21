@@ -67,4 +67,23 @@ public class ProfileLayoutTests
         ProfileLayout.Validate([("AOC", Aoc), ("LG", LgRight with { X = 3000 })]).ShouldBe(["„LG“ berührt keinen anderen Bildschirm."]);
         Should.Throw<ArgumentNullException>(() => ProfileLayout.Validate(null!));
     }
+
+    [Fact]
+    public void Fits_the_layout_into_the_preview_area()
+    {
+        // 4480 x 1440 desktop into 620 x 230 with 12 px margin: the width limits (596 / 4480).
+        var fit = ProfileLayout.Fit([Aoc, LgRight], 620, 230, 12, 1);
+
+        fit.Scale.ShouldBe(596d / 4480, 1e-9);
+        fit.OriginX.ShouldBe(0);
+        fit.OriginY.ShouldBe(0);
+    }
+
+    [Fact]
+    public void Fit_starts_at_the_top_left_corner_and_caps_the_scale()
+    {
+        ProfileLayout.Fit([new LayoutRect(-1920, -200, 1920, 1080), Aoc], 620, 230, 12, 0.01).ShouldBe(new LayoutFit(0.01, -1920, -200));
+        ProfileLayout.Fit([], 620, 230, 12, 0.08).ShouldBe(new LayoutFit(0.08, 0, 0));
+        Should.Throw<ArgumentNullException>(() => ProfileLayout.Fit(null!, 620, 230, 12, 0.08));
+    }
 }

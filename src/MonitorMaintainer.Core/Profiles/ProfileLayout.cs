@@ -13,6 +13,9 @@ public readonly record struct LayoutRect(int X, int Y, int Width, int Height)
     public bool Touches(LayoutRect other) => X <= other.Right && other.X <= Right && Y <= other.Bottom && other.Y <= Bottom;
 }
 
+/// <summary>How desktop coordinates map onto a preview area (see <see cref="ProfileLayout.Fit"/>).</summary>
+public readonly record struct LayoutFit(double Scale, int OriginX, int OriginY);
+
 /// <summary>Arrangement rules for the profile editor.</summary>
 public static class ProfileLayout
 {
@@ -39,6 +42,27 @@ public static class ProfileLayout
         }
 
         return result;
+    }
+
+    /// <summary>
+    /// Scale and origin that fit all <paramref name="rects"/> into a preview area of the given size,
+    /// keeping <paramref name="margin"/> free on every side and never scaling above <paramref name="maxScale"/>.
+    /// A canvas point is <c>margin + (desktop - origin) * scale</c>.
+    /// </summary>
+    public static LayoutFit Fit(IReadOnlyCollection<LayoutRect> rects, double canvasWidth, double canvasHeight, double margin, double maxScale)
+    {
+        ArgumentNullException.ThrowIfNull(rects);
+        if (rects.Count == 0)
+        {
+            return new LayoutFit(maxScale, 0, 0);
+        }
+
+        var originX = rects.Min(r => r.X);
+        var originY = rects.Min(r => r.Y);
+        var width = Math.Max(1, rects.Max(r => r.Right) - originX);
+        var height = Math.Max(1, rects.Max(r => r.Bottom) - originY);
+        var scale = Math.Min((canvasWidth - (2 * margin)) / width, (canvasHeight - (2 * margin)) / height);
+        return new LayoutFit(Math.Min(scale, maxScale), originX, originY);
     }
 
     /// <summary>Problems Windows would reject or silently "fix": overlapping or detached monitors.</summary>

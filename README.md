@@ -4,7 +4,7 @@
 
 Eine Windows-Tray-App, mit der du **Bildschirm- und Sound-Profile** anlegst und per **einem Klick** zwischen ihnen wechselst, z. B. von „zwei Monitore" zu „nur Fernseher".
 
-> Status: Alle Funktionen sind eingebaut (Tray, Editor, Countdown, Notfall-Hotkey, Autostart, HDR, Skalierung, NVIDIA-Farbe, Sound, Bildschirm anlassen). Alle Testebenen sind abgedeckt, das 90-%-Coverage-Gate (Zeilen und Branches) ist in der CI aktiv. Der Fortschritt ist an den Checkpoint-Tags `cp-01` … `cp-09` ablesbar.
+> Status: Alle Funktionen sind eingebaut (Tray, Editor, Countdown, Notfall-Hotkey, Autostart, HDR, Skalierung, NVIDIA-Farbe, Sound, Bildschirm anlassen, Updates per Klick). Alle Testebenen sind abgedeckt, das 90-%-Coverage-Gate (Zeilen und Branches) ist in der CI aktiv. Der Fortschritt ist an den Checkpoint-Tags `cp-01` … `cp-09` ablesbar.
 
 ## Was ein Profil festlegt
 
@@ -51,6 +51,10 @@ Dahinter stehen `build/publish.ps1` und `build/install.ps1`. Aus der Konsole z. 
 
 **Notfall:** `Strg+Alt+Umschalt+R` stellt jederzeit die zuletzt bestätigte Konfiguration wieder her (der Hotkey ist in den Einstellungen änderbar). Bleibt der Bildschirm trotzdem schwarz, ist `Win+P` der letzte Ausweg: Windows öffnet dann sein eigenes Projektionsmenü. Mit erneutem `Win+P` wechselst du blind die Einträge („Nur PC-Bildschirm“, „Duplizieren“, „Erweitern“, „Nur zweiter Bildschirm“), `Enter` bestätigt. Das funktioniert auch, wenn die App gar nicht läuft.
 
+**Updates:** Die App fragt kurz nach dem Start und danach stündlich bei GitHub nach einer neuen Version, ohne Konto. Ohne Internet versucht sie es 5 Minuten später und sobald das Netz zurück ist. Ein Release, das beim Start gefunden wird, öffnet einmal pro Version den Dialog „Neues Update verfügbar“ mit den Notizen. Eines, das später erscheint, meldet sich mit einer Windows-Benachrichtigung. Solange ein Update bereitsteht, zeigt das Fenster oben einen Hinweis, und das Rechtsklick-Menü hat den Eintrag „Update auf vX installieren…“. „Jetzt aktualisieren & neu starten“ lädt die neue EXE, prüft ihre SHA256-Prüfsumme, tauscht sie gegen die laufende und startet neu. Profile und Einstellungen bleiben dabei unverändert. „Version überspringen“ blendet diese Version aus, bis eine neuere kommt. „Nach Updates suchen“ in den Einstellungen zeigt sie trotzdem wieder. Klappt der Download nicht, lädt „Direkt herunterladen“ die EXE im Browser. Läuft die App nicht als veröffentlichte `Monitor-Maintainer.exe` (z. B. aus dem Build-Ordner), bietet sie nur den Download an. Im Simulationsmodus sucht sie nie nach Updates.
+
+> v0.1.0 kennt noch keine Updates. Die erste Version mit Updater einmal von Hand installieren (`Install.cmd` oder die EXE vom Release), danach geht es per Klick.
+
 „Unverändert“ im Editor bedeutet, dass das Profil diesen Wert nicht anfasst. Einstellungen, Profile und das Log liegen in `%APPDATA%\Monitor-Maintainer`.
 
 ## Diagnose und Hardware-Aufnahmen
@@ -62,6 +66,8 @@ Monitor-Maintainer.exe --export hw.json       # bereinigte Aufnahme der rohen Ha
 Monitor-Maintainer.exe --selftest             # prüft Skalierung, HDR, NVIDIA-Farbe und Sound am echten PC
 Monitor-Maintainer.exe --simulate             # App mit simulierter Hardware starten
 ```
+
+Zum Ausprobieren des Updates gegen ein echtes Release: Mit `MM_PRETEND_VERSION=0.0.1` hält sich die App für eine ältere Version. Am besten zusammen mit `MM_DATA_DIR` auf einen Testordner, damit die eigenen Profile unberührt bleiben.
 
 ### Selbsttest nach Windows- oder Treiber-Updates
 
@@ -94,12 +100,17 @@ dotnet build Monitor-Maintainer.slnx
 
 ### Neue Version veröffentlichen
 
-```powershell
-git tag v0.2.0
-git push origin v0.2.0
-```
+Auf GitHub unter **Actions → Product CI → Run workflow**:
 
-Der Workflow `.github/workflows/release.yml` läuft nur für solche Tags. Er führt alle Tests mit Coverage-Gate, den E2E-Test und den Selbsttest im Simulationsmodus aus. Danach baut er die EXE mit der Version aus dem Tag und legt ein GitHub-Release mit `Monitor-Maintainer.exe` und der SHA256-Prüfsumme an. Lokal setzt `./build/publish.ps1 -Version 0.2.0` dieselbe Versionsnummer.
+| Feld | Bedeutung |
+|---|---|
+| Branch | immer `main` |
+| Welcher Teil der Version wird erhöht? | `patch` (0.1.1 → 0.1.2, Standard), `minor` (→ 0.2.0) oder `major` (→ 1.0.0) |
+| Was ist neu? | Notizen für den Update-Dialog, mehrere Punkte mit `;` getrennt. Leer: GitHub erzeugt sie aus den Commits. |
+
+Aus der Konsole geht dasselbe mit `gh workflow run product.yml -f bump=patch -f notes="Neu: …; Behoben: …"`.
+
+Der Workflow `.github/workflows/product.yml` ruft zuerst die komplette CI auf (Tests mit Coverage-Gate, E2E). Danach bestimmt er die nächste Version aus dem letzten Release und `Directory.Build.props`, baut die EXE und prüft sie mit dem Selbsttest im Simulationsmodus. Erst dann schreibt er die Version in `Directory.Build.props`, committet `chore(release): vX.Y.Z` auf `main`, setzt den Tag und legt das GitHub-Release mit `Monitor-Maintainer.exe` und der SHA256-Prüfsumme an. Bewegt sich `main` während des Laufs, schlägt der Push fehl. Dann den Workflow einfach neu starten. Lokal setzt `./build/publish.ps1 -Version 0.2.0` dieselbe Versionsnummer.
 
 ### Hinweis zu Smart App Control
 
@@ -120,12 +131,14 @@ Ist unter Windows 11 **Smart App Control** aktiv, kann es frisch gebaute oder f�
 ## Projektstruktur
 
 ```
-src/MonitorMaintainer.Core        Logik und Abstraktionen (keine Windows-Aufrufe)
+src/MonitorMaintainer.Core        Logik und Abstraktionen (keine Windows-Aufrufe), darin Updates/ für die In-App-Updates
 src/MonitorMaintainer.Native      dünne Adapter für Windows-APIs (CCD, GDI, NVAPI, Core Audio)
 src/MonitorMaintainer.Simulation  simulierte Hardware für Specs, E2E und --simulate
 src/MonitorMaintainer.App         WPF-Tray-App (Fluent-Design)
 tests/                            alle Testprojekte
 build/test.ps1                    Tests + Coverage-Gate
+.github/workflows/ci.yml          CI bei jedem Push und Pull Request
+.github/workflows/product.yml     Product CI: von Hand starten, testet und veröffentlicht ein Release
 ```
 
 ## Lizenz

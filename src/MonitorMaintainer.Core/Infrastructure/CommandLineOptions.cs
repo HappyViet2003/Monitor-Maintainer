@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace MonitorMaintainer.Core.Infrastructure;
 
 public enum AppMode
@@ -30,6 +32,9 @@ public sealed record CommandLineOptions(
           --simulate [NAME]      nutzt simulierte Hardware statt der echten
         """;
 
+    /// <summary>Set after an in-app update: the process id of the old app, which this start waits for (hidden option <c>--updated-from</c>).</summary>
+    public int? UpdatedFromProcessId { get; init; }
+
     public bool IsValid => Errors.Count == 0;
 
     public static CommandLineOptions Parse(IReadOnlyList<string> args)
@@ -42,6 +47,7 @@ public sealed record CommandLineOptions(
         string? fixture = null;
         var raw = false;
         var hidden = false;
+        int? updatedFrom = null;
         var errors = new List<string>();
 
         for (var i = 0; i < args.Count; i++)
@@ -64,6 +70,18 @@ public sealed record CommandLineOptions(
                     break;
                 case "--AUTOSTART":
                     hidden = true;
+                    break;
+                case "--UPDATED-FROM":
+                    if (i + 1 < args.Count && int.TryParse(args[i + 1], NumberStyles.None, CultureInfo.InvariantCulture, out var processId))
+                    {
+                        updatedFrom = processId;
+                        i++;
+                    }
+                    else
+                    {
+                        errors.Add("--updated-from erwartet eine Prozess-ID.");
+                    }
+
                     break;
                 case "--RAW":
                     raw = true;
@@ -92,7 +110,7 @@ public sealed record CommandLineOptions(
             errors.Add("--out ist nur zusammen mit --diag erlaubt.");
         }
 
-        return new CommandLineOptions(mode, output, simulate, fixture, raw, hidden, errors);
+        return new CommandLineOptions(mode, output, simulate, fixture, raw, hidden, errors) { UpdatedFromProcessId = updatedFrom };
     }
 
     private static AppMode SetMode(AppMode current, AppMode requested, List<string> errors)

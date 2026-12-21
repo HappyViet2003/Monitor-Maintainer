@@ -87,6 +87,26 @@ public class CommandLineOptionsTests
     }
 
     [Fact]
+    public void After_an_update_the_new_app_waits_for_the_old_process()
+    {
+        var options = CommandLineOptions.Parse(["--updated-from", "4711", "--autostart"]);
+
+        options.IsValid.ShouldBeTrue();
+        options.Mode.ShouldBe(AppMode.Tray);
+        options.UpdatedFromProcessId.ShouldBe(4711);
+        options.StartHidden.ShouldBeTrue();
+        CommandLineOptions.Parse([]).UpdatedFromProcessId.ShouldBeNull();
+        CommandLineOptions.Usage.ShouldNotContain("--updated-from"); // Internal only.
+    }
+
+    [Theory]
+    [InlineData("--updated-from")]
+    [InlineData("--updated-from abc")]
+    [InlineData("--updated-from -5")]
+    public void Updated_from_needs_a_process_id(string commandLine) =>
+        CommandLineOptions.Parse(commandLine.Split(' ')).Errors.ShouldContain("--updated-from erwartet eine Prozess-ID.");
+
+    [Fact]
     public void Repeating_the_same_mode_is_allowed() =>
         CommandLineOptions.Parse(["--diag", "--diag"]).IsValid.ShouldBeTrue();
 

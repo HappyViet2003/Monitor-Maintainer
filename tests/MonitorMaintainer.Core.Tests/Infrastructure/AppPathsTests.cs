@@ -17,6 +17,7 @@ public class AppPathsTests
         paths.PendingRevertFile.ShouldBe(Path.Combine(paths.Root, "pending-revert.json"));
         paths.LastConfirmedFile.ShouldBe(Path.Combine(paths.Root, "last-confirmed.json"));
         paths.LogsDirectory.ShouldBe(Path.Combine(paths.Root, "logs"));
+        paths.UpdatesDirectory.ShouldBe(Path.Combine(paths.Root, "updates"));
     }
 
     [Theory]

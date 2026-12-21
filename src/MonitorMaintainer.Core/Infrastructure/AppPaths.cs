@@ -30,6 +30,9 @@ public sealed class AppPaths
 
     public string LogsDirectory => Path.Combine(Root, "logs");
 
+    /// <summary>Downloaded updates before they replace the EXE; emptied at every start.</summary>
+    public string UpdatesDirectory => Path.Combine(Root, "updates");
+
     /// <summary>Resolves the paths for the current user.</summary>
     /// <param name="getEnvironmentVariable">Environment lookup; defaults to <see cref="Environment.GetEnvironmentVariable(string)"/>.</param>
     /// <param name="getFolderPath">Special folder lookup; defaults to <see cref="Environment.GetFolderPath(Environment.SpecialFolder)"/>.</param>

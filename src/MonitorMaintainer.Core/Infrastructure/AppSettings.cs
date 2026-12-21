@@ -14,6 +14,12 @@ public sealed record AppSettings
     /// <summary>Hotkey that restores the last confirmed configuration.</summary>
     public string EmergencyHotkey { get; init; } = "Ctrl+Alt+Shift+R";
 
+    /// <summary>Release the user chose to skip ("Version überspringen"), e.g. "0.2.0".</summary>
+    public string? SkippedUpdateVersion { get; init; }
+
+    /// <summary>Release already announced by dialog or notification, so it is announced only once.</summary>
+    public string? NotifiedUpdateVersion { get; init; }
+
     public AppSettings Normalized() => this with
     {
         CountdownSeconds = Math.Clamp(CountdownSeconds, 5, 120),

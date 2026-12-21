@@ -4,14 +4,19 @@ using MonitorMaintainer.Core.Abstractions;
 using MonitorMaintainer.Core.Audio;
 using MonitorMaintainer.Core.Displays;
 using MonitorMaintainer.Core.Infrastructure;
+using MonitorMaintainer.Core.Power;
 using MonitorMaintainer.Core.Profiles;
+using MonitorMaintainer.Native.Power;
 using MonitorMaintainer.Native.Shell;
+using MonitorMaintainer.Simulation;
 
 namespace MonitorMaintainer.App.Services;
 
 /// <summary>Composition root: creates every service of the tray app once.</summary>
-internal sealed class AppServices
+internal sealed class AppServices : IDisposable
 {
+    private readonly IKeepAwakeApi _keepAwakeApi;
+
     public AppServices(AppPaths paths, IDisplayConfigApi config, IDisplayModeApi modes, IDisplayExtrasApi extras, INvidiaColorApi nvidia, IAudioEndpointApi audio, bool simulated)
     {
         Paths = paths;
@@ -35,6 +40,8 @@ internal sealed class AppServices
         ModeCache.Load();
         Applier = new ProfileApplier(config, modes, Steps, Safety);
         Autostart = simulated || Environment.ProcessPath is null ? null : new RegistryAutostart(Environment.ProcessPath);
+        _keepAwakeApi = simulated ? new SimulatedKeepAwake() : new PowerRequestKeepAwake();
+        KeepAwake = new KeepAwake(_keepAwakeApi, TimeProvider.System);
     }
 
     public AppPaths Paths { get; }
@@ -63,6 +70,24 @@ internal sealed class AppServices
     public RegistryAutostart? Autostart { get; }
 
     public ModeCache ModeCache { get; }
+
+    /// <summary>"Bildschirm anlassen" from the tray menu.</summary>
+    public KeepAwake KeepAwake { get; }
+
+    /// <summary>Lets the display turn off again when the app ends.</summary>
+    public void Dispose()
+    {
+        try
+        {
+            KeepAwake.Dispose();
+        }
+        catch (InvalidOperationException ex)
+        {
+            AppLog.Error("Bildschirm anlassen nicht beendet", ex);
+        }
+
+        (_keepAwakeApi as IDisposable)?.Dispose();
+    }
 
     /// <summary>Reads all monitors and remembers the modes of the active ones.</summary>
     public DisplayInventory ReadInventory()

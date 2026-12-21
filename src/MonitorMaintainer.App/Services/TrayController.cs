@@ -5,6 +5,7 @@ using H.NotifyIcon;
 using H.NotifyIcon.Core;
 using MonitorMaintainer.App.Views;
 using MonitorMaintainer.Core.Infrastructure;
+using MonitorMaintainer.Core.Power;
 using MonitorMaintainer.Core.Profiles;
 
 namespace MonitorMaintainer.App.Services;
@@ -12,6 +13,8 @@ namespace MonitorMaintainer.App.Services;
 /// <summary>The tray icon: left click opens the profile tiles, right click the menu.</summary>
 internal sealed class TrayController : INotifier, IDisposable
 {
+    private const string AppName = "Monitor Maintainer";
+
     private readonly TaskbarIcon _icon;
     private AppServices? _services;
     private AppController? _controller;
@@ -24,7 +27,7 @@ internal sealed class TrayController : INotifier, IDisposable
     {
         _icon = new TaskbarIcon
         {
-            ToolTipText = "Monitor Maintainer",
+            ToolTipText = AppName,
             IconSource = new BitmapImage(new Uri("pack://application:,,,/Assets/app.ico")),
             ContextMenu = new ContextMenu(),
             NoLeftClickDelay = true,
@@ -41,6 +44,7 @@ internal sealed class TrayController : INotifier, IDisposable
         _showMainWindow = showMainWindow;
         _saveCurrent = saveCurrent;
         _exit = exit;
+        services.KeepAwake.Changed += (_, e) => _icon.Dispatcher.BeginInvoke(() => OnKeepAwakeChanged(e.Expired));
         BuildMenu();
     }
 
@@ -119,6 +123,7 @@ internal sealed class TrayController : INotifier, IDisposable
         var emergency = Item("Letzte bestätigte Konfiguration wiederherstellen", () => _ = _controller.EmergencyAsync());
         emergency.InputGestureText = hotkey?.ToString() ?? string.Empty;
         menu.Items.Add(emergency);
+        menu.Items.Add(KeepAwakeMenu(_services.KeepAwake));
 
         if (_controller.AutostartAvailable)
         {
@@ -129,6 +134,54 @@ internal sealed class TrayController : INotifier, IDisposable
 
         menu.Items.Add(new Separator());
         menu.Items.Add(Item("Beenden", () => _exit?.Invoke()));
+    }
+
+    /// <summary>"Bildschirm anlassen" with the durations, like Amphetamine on macOS.</summary>
+    private MenuItem KeepAwakeMenu(KeepAwake keepAwake)
+    {
+        var root = new MenuItem { Header = "Bildschirm anlassen", IsChecked = keepAwake.IsActive };
+        if (keepAwake.Describe() is { } state)
+        {
+            root.Items.Add(new MenuItem { Header = state, IsEnabled = false });
+            root.Items.Add(new Separator());
+        }
+
+        foreach (var option in KeepAwake.Options)
+        {
+            var item = new MenuItem { Header = option.Label, IsChecked = keepAwake.IsSelected(option) };
+            item.Click += (_, _) => ChangeKeepAwake(() => keepAwake.Start(option.Duration));
+            root.Items.Add(item);
+        }
+
+        root.Items.Add(new Separator());
+        var off = new MenuItem { Header = "Aus", IsChecked = !keepAwake.IsActive };
+        off.Click += (_, _) => ChangeKeepAwake(keepAwake.Stop);
+        root.Items.Add(off);
+        return root;
+    }
+
+    private void ChangeKeepAwake(Action change)
+    {
+        try
+        {
+            change();
+        }
+        catch (InvalidOperationException ex)
+        {
+            AppLog.Error("Bildschirm anlassen fehlgeschlagen", ex);
+            Error("Bildschirm anlassen", ex.Message);
+        }
+    }
+
+    private void OnKeepAwakeChanged(bool expired)
+    {
+        var state = _services?.KeepAwake.Describe();
+        _icon.ToolTipText = state is null ? AppName : $"{AppName}{Environment.NewLine}{state}";
+        AppLog.Info(state ?? (expired ? "Bildschirm anlassen abgelaufen" : "Bildschirm anlassen aus"));
+        if (expired)
+        {
+            Info("Bildschirm anlassen beendet", "Die gewählte Zeit ist abgelaufen. Der Bildschirm darf wieder ausgehen.");
+        }
     }
 
     private static MenuItem Item(string header, Action action)

@@ -82,6 +82,7 @@ public partial class App : Application
     {
         _hotkey?.Dispose();
         _tray?.Dispose();
+        _services?.Dispose();
         _instance?.Dispose();
         base.OnExit(e);
     }

@@ -5,6 +5,9 @@
     <PackageReference Include="TestableIO.System.IO.Abstractions.TestingHelpers" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="..\Shared\*.cs" Link="Shared\%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\..\src\MonitorMaintainer.Core\MonitorMaintainer.Core.csproj" />
     <ProjectReference Include="..\..\src\MonitorMaintainer.Simulation\MonitorMaintainer.Simulation.csproj" />
   </ItemGroup>

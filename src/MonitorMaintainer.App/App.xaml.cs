@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.IO.Abstractions;
 using System.Threading.Tasks;
 using System.Windows;
@@ -25,6 +26,7 @@ public partial class App : Application
     private AppServices? _services;
     private AppController? _controller;
     private MainWindow? _mainWindow;
+    private UpdateService? _updates;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -46,6 +48,11 @@ public partial class App : Application
         }
 
         var paths = AppPaths.ForCurrentUser();
+        if (options.UpdatedFromProcessId is { } oldProcess)
+        {
+            WaitForExit(oldProcess); // The old version still holds the single-instance lock for a moment.
+        }
+
         _instance = SingleInstance.TryStart(paths, () => Dispatcher.BeginInvoke(ShowMainWindow));
         if (_instance is null)
         {
@@ -65,6 +72,17 @@ public partial class App : Application
         _hotkey.Pressed += (_, _) => _ = _controller.EmergencyAsync();
         _tray.Attach(_services, _controller, ShowMainWindow, SaveCurrent, ExitApp);
 
+        // The simulation (tests, CI) never looks for updates.
+        if (!options.Simulate)
+        {
+            _updates = new UpdateService(_services, _controller, _tray, Dispatcher, () => _mainWindow?.IsVisible == true, ExitApp);
+            _tray.AttachUpdates(_updates);
+            if (options.UpdatedFromProcessId is not null)
+            {
+                _tray.Info("Monitor Maintainer aktualisiert", $"Jetzt auf Version {_updates.Current}. Profile und Einstellungen sind unverändert.");
+            }
+        }
+
         if (_hotkey.Register(_controller.Settings.EmergencyHotkey) is { } hotkeyError)
         {
             _tray.Error("Notfall-Hotkey nicht verfügbar", hotkeyError);
@@ -81,6 +99,7 @@ public partial class App : Application
     protected override void OnExit(ExitEventArgs e)
     {
         _hotkey?.Dispose();
+        _updates?.Dispose();
         _tray?.Dispose();
         _services?.Dispose();
         _instance?.Dispose();
@@ -106,6 +125,21 @@ public partial class App : Application
         {
             ShowMainWindow();
         }
+
+        _updates?.Start();
+    }
+
+    private static void WaitForExit(int processId)
+    {
+        try
+        {
+            using var process = Process.GetProcessById(processId);
+            process.WaitForExit(TimeSpan.FromSeconds(10));
+        }
+        catch (ArgumentException)
+        {
+            // Already gone.
+        }
     }
 
     private void ShowMainWindow()
@@ -117,7 +151,7 @@ public partial class App : Application
 
         _mainWindow ??= new MainWindow
         {
-            DataContext = new MainWindowViewModel(_services.Paths, _services.Library, _controller, new AppDialogs(_services, _controller)),
+            DataContext = new MainWindowViewModel(_services.Paths, _services.Library, _controller, new AppDialogs(_services, _controller), _updates?.ViewModel),
         };
         MainWindow = _mainWindow;
         _mainWindow.Show();

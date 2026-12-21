@@ -27,6 +27,19 @@ public class MainWindowViewModelTests
         vm.DataDirectory.ShouldBe(Paths.Root);
         vm.HasProfiles.ShouldBeFalse();
         vm.Status.ShouldBe("Noch keine Profile.");
+        vm.HasUpdates.ShouldBeFalse();
+        vm.Update.ShouldBeNull();
+    }
+
+    [Fact]
+    public void Carries_the_update_view_model()
+    {
+        var update = new UpdateViewModel(Substitute.For<IUpdateActions>());
+
+        var vm = new MainWindowViewModel(Paths, _library, _actions, _dialogs, update);
+
+        vm.Update.ShouldBeSameAs(update);
+        vm.HasUpdates.ShouldBeTrue();
     }
 
     [Fact]

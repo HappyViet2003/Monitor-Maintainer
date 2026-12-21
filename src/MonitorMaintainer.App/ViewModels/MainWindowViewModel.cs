@@ -17,7 +17,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private readonly IProfileActions _actions;
     private readonly IAppDialogs _dialogs;
 
-    public MainWindowViewModel(AppPaths paths, ProfileLibrary library, IProfileActions actions, IAppDialogs dialogs)
+    public MainWindowViewModel(AppPaths paths, ProfileLibrary library, IProfileActions actions, IAppDialogs dialogs, UpdateViewModel? update = null)
     {
         ArgumentNullException.ThrowIfNull(paths);
         ArgumentNullException.ThrowIfNull(library);
@@ -26,6 +26,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         _library = library;
         _actions = actions;
         _dialogs = dialogs;
+        Update = update;
         DataDirectory = paths.Root;
 
         var settings = actions.Settings;
@@ -44,6 +45,11 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     /// <summary>Version and copyright of the app, e.g. "Version 0.1.0 · © 2026 HappyViet2003 · MIT-Lizenz".</summary>
     public string About { get; } = DescribeAbout(typeof(MainWindowViewModel).Assembly);
+
+    /// <summary>Update hint and settings; <c>null</c> in the simulation, which never looks for updates.</summary>
+    public UpdateViewModel? Update { get; }
+
+    public bool HasUpdates => Update is not null;
 
     public ObservableCollection<ProfileItemViewModel> Profiles { get; } = [];
 

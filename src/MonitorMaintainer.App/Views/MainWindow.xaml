@@ -64,6 +64,26 @@
 
             <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto">
                 <StackPanel>
+                    <Border Margin="0,0,0,16" Padding="14,10" CornerRadius="6" BorderThickness="1"
+                            AutomationProperties.AutomationId="UpdateBanner"
+                            Background="{DynamicResource ControlFillColorSecondaryBrush}"
+                            BorderBrush="{DynamicResource SystemAccentColorPrimaryBrush}"
+                            Visibility="{Binding Update.IsOffered, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}">
+                        <DockPanel>
+                            <ui:Button DockPanel.Dock="Right" VerticalAlignment="Center" Appearance="Primary"
+                                       AutomationProperties.AutomationId="UpdateBannerButton"
+                                       Icon="{ui:SymbolIcon ArrowDownload24}" Content="Jetzt aktualisieren…"
+                                       Command="{Binding Update.ShowDetailsCommand}" />
+                            <ui:SymbolIcon Symbol="ArrowDownload24" FontSize="22" VerticalAlignment="Center"
+                                           Foreground="{DynamicResource SystemAccentColorPrimaryBrush}" />
+                            <StackPanel Margin="12,0,12,0" VerticalAlignment="Center">
+                                <TextBlock FontWeight="SemiBold" Text="{Binding Update.OfferTitle}" />
+                                <TextBlock FontSize="12" Opacity="0.8" TextWrapping="Wrap"
+                                           Text="Ein Klick lädt die neue Version, prüft sie und startet die App neu. Profile und Einstellungen bleiben erhalten." />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+
                     <ui:InfoBar Title="So legst du ein Profil an" IsClosable="False" Severity="Informational" Margin="0,0,0,16"
                                 IsOpen="{Binding HasProfiles, Converter={StaticResource InverseBool}}"
                                 Message="Richte Bildschirme, Hz und Sound wie gewünscht in Windows ein und klicke auf „Aktuellen Zustand als Profil speichern…“. Für den TV: in Windows nur den TV einschalten und erneut speichern. Danach wechselst du mit einem Klick auf das Tray-Symbol." />
@@ -210,6 +230,21 @@
                             <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
                                 <ui:Button Content="Einstellungen speichern" Command="{Binding SaveSettingsCommand}" />
                                 <TextBlock Margin="12,0,0,0" VerticalAlignment="Center" Text="{Binding SettingsMessage}" />
+                            </StackPanel>
+
+                            <StackPanel Margin="0,24,0,0" Visibility="{Binding HasUpdates, Converter={StaticResource BoolToVisibility}}">
+                                <ui:TextBlock FontTypography="BodyStrong" Text="Updates" />
+                                <TextBlock Margin="0,6,0,0" Text="{Binding Update.CurrentVersionText}" />
+                                <TextBlock Margin="0,2,0,0" FontSize="12" Opacity="0.7" TextWrapping="Wrap"
+                                           AutomationProperties.AutomationId="UpdateStatus" Text="{Binding Update.Status}" />
+                                <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                    <ui:Button Icon="{ui:SymbolIcon ArrowSync24}" Content="Nach Updates suchen"
+                                               AutomationProperties.AutomationId="CheckUpdatesButton"
+                                               Command="{Binding Update.CheckCommand}" />
+                                    <ui:Button Margin="8,0,0,0" Icon="{ui:SymbolIcon ArrowDownload24}" Content="Update anzeigen…"
+                                               Command="{Binding Update.ShowDetailsCommand}"
+                                               Visibility="{Binding Update.IsOffered, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}" />
+                                </StackPanel>
                             </StackPanel>
                         </StackPanel>
                     </ui:Card>

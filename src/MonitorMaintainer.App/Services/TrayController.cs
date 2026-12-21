@@ -22,6 +22,8 @@ internal sealed class TrayController : INotifier, IDisposable
     private Action? _saveCurrent;
     private Action? _exit;
     private QuickSwitchWindow? _quickSwitch;
+    private UpdateService? _updates;
+    private Action? _notificationClick;
 
     public TrayController()
     {
@@ -34,6 +36,12 @@ internal sealed class TrayController : INotifier, IDisposable
         };
         _icon.TrayLeftMouseUp += (_, _) => ShowQuickSwitch();
         _icon.TrayRightMouseDown += (_, _) => BuildMenu();
+        _icon.TrayBalloonTipClicked += (_, _) =>
+        {
+            var click = _notificationClick;
+            _notificationClick = null;
+            click?.Invoke();
+        };
         _icon.ForceCreate(enablesEfficiencyMode: false);
     }
 
@@ -48,15 +56,22 @@ internal sealed class TrayController : INotifier, IDisposable
         BuildMenu();
     }
 
-    public void Info(string title, string message) => Notify(title, message, NotificationIcon.Info);
+    /// <summary>Adds "Update auf vX installieren…" to the menu while an update is offered.</summary>
+    public void AttachUpdates(UpdateService updates) => _updates = updates;
 
-    public void Error(string title, string message) => Notify(title, message, NotificationIcon.Error);
+    public void Info(string title, string message) => Notify(title, message, NotificationIcon.Info, onClick: null);
+
+    /// <summary>A notification that runs <paramref name="onClick"/> when the user clicks it.</summary>
+    public void Info(string title, string message, Action onClick) => Notify(title, message, NotificationIcon.Info, onClick);
+
+    public void Error(string title, string message) => Notify(title, message, NotificationIcon.Error, onClick: null);
 
     public void Dispose() => _icon.Dispose();
 
-    private void Notify(string title, string message, NotificationIcon kind)
+    private void Notify(string title, string message, NotificationIcon kind, Action? onClick)
     {
         AppLog.Info($"Hinweis: {title} – {message.Replace(Environment.NewLine, " | ", StringComparison.Ordinal)}");
+        _notificationClick = onClick;
         try
         {
             _icon.ShowNotification(title, message, kind);
@@ -133,6 +148,13 @@ internal sealed class TrayController : INotifier, IDisposable
         }
 
         menu.Items.Add(new Separator());
+        if (_updates is { IsOffered: true, Latest: { } latest } updates)
+        {
+            var update = Item($"Update auf v{latest.Version} installieren…", updates.ShowDialog);
+            update.FontWeight = FontWeights.SemiBold;
+            menu.Items.Add(update);
+        }
+
         menu.Items.Add(Item("Beenden", () => _exit?.Invoke()));
     }
 

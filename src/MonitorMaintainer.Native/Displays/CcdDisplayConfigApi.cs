@@ -48,8 +48,14 @@ public sealed class CcdDisplayConfigApi : IDisplayConfigApi, IDisplayExtrasApi
         var (all, _) = QueryRaw(CcdNative.QdcAllPaths);
         var selected = SelectPaths(all, paths);
 
-        // First let Windows reuse the modes it remembers for this topology, otherwise let it choose.
-        var rc = CcdNative.SetDisplayConfig((uint)selected.Length, selected, 0, null, CcdNative.SdcApply | CcdNative.SdcTopologySupplied);
+        // First let Windows reuse the modes it remembers for this topology, otherwise let it choose. Without
+        // AllowPathOrderChanges it only finds them when the monitors come in the order they were saved in.
+        var rc = CcdNative.SetDisplayConfig(
+            (uint)selected.Length,
+            selected,
+            0,
+            null,
+            CcdNative.SdcApply | CcdNative.SdcTopologySupplied | CcdNative.SdcAllowPathOrderChanges);
         if (rc != CcdNative.ErrorSuccess)
         {
             rc = CcdNative.SetDisplayConfig(

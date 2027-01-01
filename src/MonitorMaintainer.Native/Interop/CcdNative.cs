@@ -16,6 +16,7 @@ internal static class CcdNative
     public const uint SdcApply = 0x80;
     public const uint SdcSaveToDatabase = 0x200;
     public const uint SdcAllowChanges = 0x400;
+    public const uint SdcAllowPathOrderChanges = 0x2000;
     public const int ErrorInvalidParameter = 87;
     public const int ErrorSuccess = 0;
     public const int ErrorInsufficientBuffer = 122;

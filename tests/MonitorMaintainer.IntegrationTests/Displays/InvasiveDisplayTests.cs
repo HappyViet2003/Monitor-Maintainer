@@ -1,3 +1,4 @@
+using MonitorMaintainer.Core.Abstractions;
 using MonitorMaintainer.Core.Displays;
 
 namespace MonitorMaintainer.IntegrationTests.Displays;
@@ -69,6 +70,23 @@ public class InvasiveDisplayTests
         session.Inventory().Active.Select(m => m.Identity.DevicePath).ShouldBe([primaryOnly.Displays[0].Monitor.DevicePath]);
 
         session.Applier.Restore(result.Previous!);
+        session.State().ShouldBe(session.StateBefore);
+    }
+
+    [Fact]
+    public void Monitors_come_back_in_their_saved_modes_whatever_their_order()
+    {
+        using var session = new RealDisplaySession(TestCategories.InvasiveVariable);
+        Assert.SkipWhen(session.Inventory().Active.Count() < 2, "Mindestens zwei aktive Bildschirme nötig.");
+        var setup = DisplaySetup.FromInventory(session.Inventory());
+        var activePaths = session.Config.QueryPaths(activeOnly: true)
+            .Select(p => new PathSelection(p.SourceAdapter, p.SourceId, p.TargetAdapter, p.TargetId))
+            .ToList();
+        session.Applier.Apply(new DisplaySetup([setup.Displays.Single(d => d.IsPrimary)])).Messages.ShouldBeEmpty();
+
+        // Straight to the API: the applier would correct wrong modes with a second, visible mode change.
+        session.Config.SetActivePaths([.. activePaths.AsEnumerable().Reverse()]);
+
         session.State().ShouldBe(session.StateBefore);
     }
 }
